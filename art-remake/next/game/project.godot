@@ -1,0 +1,33 @@
+config_version=5
+
+[application]
+config/name="Chkoun"
+config/version="0.14"
+config/description="A game of hide and seek on a Moroccan campus"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://Fez.svg"
+run/max_fps=120
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/vsync/vsync_mode=1
+
+[rendering]
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+environment/defaults/default_clear_color=Color(0.32,0.74,0.85,1)
+
+[audio]
+driver/enable_input=true
+
+[debug]
+file_logging/enable_file_logging=false

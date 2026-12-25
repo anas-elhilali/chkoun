@@ -1,0 +1,6 @@
+sed -i "/sculpt('pelvis'/d;/sculpt('pocket',/d
+s/'c6 blue','2f609a'/'c6 blue','2c679b'/;s/'c6 scarf','255288'/'c6 scarf','215688'/;s/'c6 trim','2a5a96'/'c6 trim','255f92'/;s/'c6 trouser','284f7c'/'c6 trouser','245377'/;s/'c6 sneaker','2d5278'/'c6 sneaker','285474'/;s/SK='8f5636'/SK='9a5f3d'/;s/w=.43,c=.16,h=.25/w=.50,c=.19,h=.28/
+s/^    # ---------- trousers and sneakers/&\n    legs=[[W(1490,425,0),W(1481,480,0),W(1472,535,0)],[W(1562,425,0),W(1562,480,0),W(1562,535,0)]]\n    def hips(P):\n        d=smin(tube(P,legs[0],[.40,.37,.30]),tube(P,legs[1],[.40,.37,.30]),.12)\n        d=smin(d,ell(P,W(1526,418,0),(.74,.46,.30)),.18)\n        return smin(d,ell(P,W(1476,434,.2),(.22,.26,.20)),.2)\n    sculpt('hips',hips,W(1430,375,-.7),W(1620,565,.7),.03,'c6 trouser')/" cast/c6.py
+sed -i "/sculpt('pelvis'/d
+s/'c7 navy','1b2a50'/'c7 navy','1a3054'/;s/'c7 cap','18264a'/'c7 cap','172b4b'/;s/,.36,.62,/,.35,.53,/g
+s/^    # ---------- trousers and boots/&\n    legs=[[W(1771,440,0),W(1764,490,0),W(1756,540,0)],[W(1845,440,0),W(1849,490,0),W(1853,540,0)]]\n    def hips(P):\n        d=smin(tube(P,legs[0],[.40,.36,.285]),tube(P,legs[1],[.40,.36,.285]),.12)\n        return smin(d,ell(P,W(1808,430,0),(.78,.48,.30)),.18)\n    sculpt('hips',hips,W(1710,385,-.7),W(1910,575,.7),.03,'c7 trouser')/" cast/c7.py

@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+MARK menu 0.0
+MARK play 4.876
+MARK step 11.856
+MARK counter 13.459
+MARK cheer 15.073
+MARK shot 16.674
+MARK gasp 18.29
+MARK whistle 19.888
+MARK parcel_pickup 21.493
+MARK parcel_deliver 23.096
+MARK gun_drop 24.695
+MARK heart_lost 26.297
+MARK guard_sting 27.915
+MARK ui_click 29.522
+MARK end 31.127

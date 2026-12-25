@@ -1,0 +1,199 @@
+CHKOUN?   شكون؟       LA FAC           0.14 /  WINDOWS x64
+============================================================
+
+ROUND REPLAY  /  0.14 REPLAY EDITION
+
+  Each round ends with a shared highlight. Press Esc or Skip for awards.
+  Replay plays it again. Stats opens the original scoreboard.
+  The next round clears the clip. Use a screen recorder to save video.
+
+  Oscar dyal Tmtil   Time matching cheers or photos in the event area,
+                     obeying a guard call or bluffing near a guard.
+  L3essass L3ma      Most innocent NPCs shot.
+  Cheffar Pro        Most items stolen. Unclaimed in Prop Hunt.
+  M9ewed             Longest unmarked streak within 3.5 m of a guard
+                     with a clear path and no spawn protection.
+  Malek Katjri?      Most time moving faster than walking while sprinting.
+
+  Tied winners rotate. Use the replay edition on all PCs.
+
+CAMPUS EVENTS  /  NEW IN 0.14
+
+  Every 25 to 35 seconds in student modes, watch for a campus alert.
+  Fin du cours sends students out of the lecture hall. Lbus ja! sends
+  them to the front gate. During Chta! run indoors. A power cut darkens
+  rooms for eight seconds. For GOAAAAL! run to the café and hold Space
+  while still to cheer. For Photo de classe gather in the south plaza,
+  face the gate and hold Space to pose. X keeps walking normally.
+  Guards can watch for anyone breaking formation or sneaking a theft.
+
+THIEF TRICKS
+
+  G   Throw a fake whistle up to 10 m ahead. Your real timer keeps running.
+  Y   Swap with the nearest civilian within 4 m once per round.
+  H   Raise your hands for 4 seconds. Move or tap again to stop.
+  B   Drop a peel for 15 seconds. The first guard to step on it slips.
+  U   Wear a guard uniform for 5 seconds. Look for the orange muzzle tip.
+  You can still be caught while surrendering or disguised.
+
+PROP HUNT
+
+  Choose Play vs AI, then Hunt props or Hide as prop. Online, the host
+  cycles Mode to Prop Hunt. Everyone needs 0.14. Crowd sets the number
+  of decoys. Guards wait 12 seconds, including the opening instructions.
+
+  Props move with WASD or ZQSD. Tap F to cycle 12 disguises. The chair,
+  table, water cooler and plant are joined by a Moroccan teapot, red
+  cafe chair, Sidi Ali bottle, bin, football, backpack, copier and moped.
+  Press G during the hunt to make noise for +5 round points every 12s.
+  Guards can hear your direction. Your whistle timer keeps ticking.
+  The HUD shows total round points and the included taunt bonus in
+  brackets. Round points do not change room wins.
+  R throws smoke. Stay still to blend in. Every 15 seconds a
+  whistle gives away your direction. One survivor wins for all props.
+
+  Guards aim with right click and shoot with left click. Gold crosshairs
+  mark both players and decoys. Hitting a decoy costs a heart. Catch all
+  props before time runs out. Theft and recruitment are off in this mode.
+
+PLAY VS AI
+
+  Thief: watch where the guard faces before pocketing an item.
+  A guard who raises their weapon has noticed a tell. Break sight
+  or use a fake whistle to pull them away from your route.
+
+  Guard: shoppers inspect objects too. Watch for the pocketing motion
+  and listen for repeated whistles. Thieves may wait for you to turn,
+  abandon a watched item or hide their next move with smoke.
+
+FIRST TIME ON CAMPUS
+
+  Open Chkoun.exe and choose Play vs AI, then Play as thief. Approach a
+  movable object, like a book or chair, and face it. When the gold
+  brackets appear, hold E for 1.5 seconds. Steal five items to win.
+
+GET A ROUND GOING
+
+1. Everyone extracts the entire Chkoun-0.14 folder and opens Chkoun.exe.
+   Keep cloudflared.exe beside the game. It starts automatically for the host.
+   Use the same version on all PCs. Invites from older versions won't work.
+
+2. The host picks Host Game, then Copy invite. Share the full FAC1 code
+   privately with your friends. Keep Chkoun running on the host PC.
+
+3. Friends pick Join Game, Paste, then Join Game. A fresh room can take
+   a little time to appear. The game retries automatically. If it fails,
+   check the host is still in the room and try the latest invite again.
+
+4. Wait for everyone's name before starting. A late arrival watches until
+   the next round. The host can return to the lobby through Esc. Closing
+   the host closes the room. A warm-up with bots is available while alone.
+
+First game with four friends? Try Recruit, 1 starting guard, 105 seconds
+and 32 NPCs. With six to eight friends, try two guards.
+For a solo trial use Play vs AI. Hunt three thieves, or steal five items
+while one AI guard patrols. Offline play requires no connection.
+
+B DARIJA
+
+7ell Chkoun.exe, khtar Darija, 7ell partie w copié lcode. Sifto ghir
+l s7abk. Ydekhlou l'partie, ylss9o lcode, w tsenna 7tta ybano kamlin.
+Ila knti 3essass, R bach tgoul Wqef! Chouf chkoun ba9i kayjri.
+Ila knti cheffar, dir b7al nass. T9der tsre9 ktoba, krassa w twabl.
+9rreb l7aja w dour liha. Mlli tban l3alama, b9a daket 3la E 1.5 tania.
+Ser9o 5 7wayj bach trb7o. Ila dazo 30 tania bla ma tser9, katsseffer.
+Bddel 7wayjek b F, w ila 9rreb lik l3essass dir lghbra b R.
+
+NEW IN 0.10
+
+  La Fac takes the game to a Moroccan campus. The clock gate is north.
+  The library, science lab and café are on the west side. The lecture
+  hall, games room and basketball court are on the east side. Look for
+  the olive tree on the star mosaic in the middle of the plaza.
+
+  Meet the uncle in the fez, the girl with the hoops, the giggling girl,
+  the boy in the cap, grandma, the bearded guy and the guard. Nine clips
+  cover idling, walking, running, starting, stopping, turning both ways,
+  looking around and jumping when a guard calls Wqef!
+
+PLAY THE CROWD
+
+Guards
+  Watch the crowd and listen for whistles. Bystanders also reach for
+  items, whistle, drink atay and run.
+  R calls Wqef! People within 8.5 m react at different speeds. Some ignore
+  the guard. Watch who hesitates. G marks a nearby suspect's last position
+  for other guards. The marker lasts three seconds.
+  You play in first person and carry a gun. Left click shoots, right click
+  aims down the sights. Walls, columns and spice dust stop bullets.
+  You have three hearts. Shoot a bystander and you lose one, drop your gun
+  and stand still for 3 seconds while you pick it up. Missing everyone
+  costs nothing. With no hearts left you are out for the round. When every
+  guard is out, the thieves win.
+
+Thieves
+  Steal movable objects throughout campus, including books, chairs and
+  tables. Gold brackets mark the item you are facing when it is in reach.
+  Hold E for 1.5 seconds without moving. An item is available once per round.
+  Hold M for the campus map and the six stand landmarks.
+  Your whistle starts after 30 seconds without a theft and grows louder.
+  Stealing an item resets your own timer. Listen for bystander whistles
+  and use the crowd to cover your movements.
+  X mingles automatically. Move to take control. Hold E elsewhere to act
+  like a local. Sit by the café or chat. Space cheers or raises your hands
+  during Wqef! F changes your clothes near a door. R throws spice dust.
+
+Everyone
+  WASD or ZQSD / arrows     Move                 Mouse      Look
+  Mouse wheel               Select another nearby item
+  Shift                     Sprint
+  Alt held                  Free look            Tab held   In-game guide
+  Z and C (W and C AZERTY)  Lean                 F11        Fullscreen
+  1, 2, 3                   Darija bubbles       Esc        Menu
+  T held                    Talk nearby          F9         Toggle voice
+  F8                        Mute game sound      M held     Campus map
+  F10                       Cycle High, Medium, Low
+                            (drops by itself if the game runs slowly)
+
+ROUND RULES
+
+Auto picks Switch for 2–3 people and Recruit for 4–8. The host can choose
+a different mode. Click the lobby settings to cycle options. There will
+always be at least one thief. The menu does not pause the match.
+
+Thieves share one count and win at five stolen items or when the guards
+run out of hearts. Guards win if time runs out first. In Recruit and
+Jailbreak, guards can also win by shooting every thief.
+
+Switch    Shoot a thief and you swap roles. Brief protection prevents
+          instant revenge. The theft count carries over when roles change.
+
+Recruit   Thieves who get shot become guards after a moment, with three
+          hearts of their own. Original guards and recruits who hit a
+          thief get a win if the patrol succeeds.
+
+Jailbreak Thieves who get shot stay down and watch. A free thief can face
+          the olive tree and hold E for 2.2 seconds to bring one back.
+
+VOICE AND ROOMS
+
+Hold T during online play to use your microphone. Anyone in play within
+10 m, including the other side, can hear you. Stop talking by releasing T.
+Use F9 to disable voice. F8 only affects game sounds. The game does not
+save voice recordings. If the mic is silent, check your Windows default
+input device and desktop microphone permissions.
+
+The PC host runs the match. The host's loopback game socket is reachable
+through a temporary Cloudflare tunnel. Everyone's game traffic, including
+voice, passes through the relay and host. This is not end-to-end encrypted.
+Use trusted hosts and friends, and keep codes private. No account or router
+changes are needed. Relay availability and latency can vary. There is no
+host migration or mid-round reconnection to the same avatar.
+
+This independent prototype uses original game content. Godot, fonts and
+the cloudflared helper have their notices in Licenses.
+
+SOUND
+  Open Sound from the first screen, or press Esc during a round. There are
+  separate sliders for music, effects, the campus and your friends' voices.
+  Your choices are saved. The sounds and music were made with an AI audio tool.
