@@ -14,6 +14,7 @@ func _initialize():
 	for i in range(1,4):g.enter(i,"P"+str(i))
 	g.settings.mode=2
 	g.start()
+	check(g.snapshot(1).clock==600 and g.snapshot(1).ready==4,"ten minutes plus opening countdown")
 	var m=g.members[2]
 	var other=g.members[3]
 	var a=g.crowd[m.body]
@@ -49,7 +50,7 @@ func _initialize():
 	check(g.total==1 and g.snapshot(1).players[1][8]==0,"no duplicate or public attribution")
 	g.seconds=0.01
 	g.step(DT)
-	check(g.result=="time" and g.members[1].won,"timeout")
+	check(g.result=="survived" and m.won and other.won and not g.members[1].won,"timeout")
 	g.start()
 	check(g.total==0 and g.taken.is_empty(),"restock")
 	for guard in [false,true]:
@@ -68,7 +69,7 @@ func round_test(guard,trial):
 	g.enter(1,"Player")
 	g.duel=not guard
 	g.settings.first=1 if guard else 2
-	g.settings.mode=2
+	g.settings.mode=Round.CATCH
 	g.start()
 	var me=g.members[1]
 	var a=g.crowd[me.body]
@@ -112,6 +113,6 @@ func round_test(guard,trial):
 		g.step(DT)
 		if not inspected:inspected=g.crowd.any(func(b):return not b.has("player") and b.gesture>0)
 	print("Play vs AI ", "guard" if guard else "thief"," result=",g.result," stolen=",g.total," catches=",me.tags," elapsed=",snappedf(g.tick,0.1)," NPC inspection=",inspected)
-	check(g.phase=="end" and g.result in ["caught","time","stolen","strikes"],"round finished")
+	check(g.phase=="end" and g.result in ["caught","survived","strikes"],"round finished")
 	check(inspected and g.total>0,"working NPCs and steals")
 	return me.won

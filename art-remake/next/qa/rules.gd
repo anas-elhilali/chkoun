@@ -30,7 +30,7 @@ func test():
 	var m=g.members[2]
 	var a=g.crowd[guard.body]
 	var b=g.crowd[m.body]
-	check(g.mode==1 and guard.guard and not m.guard,"auto switch")
+	check(g.mode==Round.CATCH and guard.guard and not m.guard,"auto catch")
 	a.p=Vector2(-5,-24)
 	b.p=Vector2(-5,-15)
 	g.shoot(1,m.body,0.0)
@@ -44,17 +44,9 @@ func test():
 	check(guard.tags==0 and g.clouds.size()==1 and guard.hearts==3,"no tags through spices")
 	g.step(4.8)
 	g.shoot(1,m.body)
-	check(g.snapshot(2).role=="watch" and b.pose==8 and g.snapshot(2).down>0 and not m.guard,"shot thief falls")
+	check(g.snapshot(2).role=="watch" and b.pose==8 and not m.guard,"shot thief falls")
 	g.step(2.5)
-	check(m.guard and not guard.guard and m.cool>0 and b.pose!=8,"swap")
-	g.shoot(2,guard.body)
-	check(not guard.guard,"no immediate tagback")
-	g.step(5.3)
-	a.p=Vector2(-8,-13)
-	b.p=Vector2(-9,-13)
-	g.shoot(2,guard.body)
-	g.step(2.5)
-	check(guard.guard and m.tags==1 and guard.hearts==3,"swap back")
+	check(g.result=="caught" and guard.won and m.out and not m.won,"last catch awards guard the win")
 	g=reset(0)
 	check(g.mode==2,"auto recruit")
 	guard=g.members[1]
@@ -86,11 +78,17 @@ func test():
 	g.crowd[g.members[3].body].p=Vector2(-8,-3.5)
 	g.shoot(1,g.members[3].body)
 	m=g.members[4]
-	check(g.active(false)==1 and g.quota==Round.Ruleset.TARGET,"fixed quota")
-	for k in g.quota:
+	check(g.active(false)==1,"one thief left")
+	for k in 6:
 		hold(g,4,Round.approach(k),Round.item_position(k))
-		if g.phase=="play":g.step(0.6)
-	check(g.phase=="end" and g.result=="stolen" and m.points==1,"team steal win")
+		g.step(0.6)
+	check(g.phase=="play" and g.total==6 and m.points==0,"thefts do not end the chase")
+	g.seconds=0.01
+	g.step(0.03)
+	var players=g.snapshot(4).players
+	check(g.result=="survived" and m.points==1 and guard.points==0,"survivor wins at timeout")
+	check(players[1][2] and players[2][2] and not players[3][2] and not players[3][3],"results distinguish recruited thieves from survivors")
+	check(not g.members[2].won and not g.members[3].won,"caught thieves earn no survivor win")
 	g=reset(3)
 	g.crowd[g.members[1].body].p=Vector2(-7,-3.5)
 	g.crowd[g.members[2].body].p=Vector2(-8,-3.5)

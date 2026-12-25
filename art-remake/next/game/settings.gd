@@ -1,6 +1,6 @@
 extends RefCounted
 # Shared by host rules, bots, and localized instructions.
-const TARGET = 5
+const CHASE_SECONDS = 600
 const HOLD_SECONDS = 1.5
 const WHISTLE_SECONDS = 30.0
 const WHISTLE_RAMP = 12.0

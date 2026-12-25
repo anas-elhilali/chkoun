@@ -75,18 +75,9 @@ func _process(dt):
 		if st.tricks[4]>=0 or not st.actors[int(st.body)][11] or int(st.actors[int(st.body)][5])==pre:return check(false)
 		host.shoot(int(st.body))
 		stage=5
-	elif stage==5 and st.role=="seek":
-		if host.state.role!="hide":return check(false)
-		print("Disguise and guard swap verified")
-		g.members[1].safe=0
-		g.members[guest_id].cool=0
-		guest.shoot(host.state.body)
-		stage=6
-	elif stage==6 and st.role=="hide":
-		print("Guest tag verified")
-		g.seconds=0.15
-		stage=7
-	elif stage==7 and st.phase=="end":
+	elif stage==5 and st.phase=="end":
+		if st.result!="caught" or st.won or not st.players[int(st.me)][3]:return check(false)
+		print("Disguise and capture verified")
 		if st.clip.frames.is_empty() or st.awards.size()!=5:return check(false)
 		host.game.lobby()
 		g.settings.mode=2

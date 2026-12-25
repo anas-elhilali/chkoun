@@ -312,11 +312,14 @@ func wear(model,skin):
 	model.size=rig.SIZES[skin]
 	model.body.scale=Vector3.ONE*model.size
 	rig.dress(model.mesh,skin)
-	if skin==6 and model.gun==null:
+	set_armed(model,skin==6)
+
+func set_armed(model,armed):
+	if armed and model.gun==null:
 		model.gun=pistol(model.body)
 		model.loose=pistol(model.root)
 		model.loose.visible=false
-	elif skin!=6 and model.gun!=null:
+	elif not armed and model.gun!=null:
 		model.gun.free()
 		model.loose.free()
 		model.gun=null
@@ -465,7 +468,10 @@ func show_shots(list,follow,local):
 		var ray=Vector3(sin(row[4]),0,cos(row[4]))
 		var p=Vector3(row[2],Round.floor_height(Vector2(row[2],row[3])),row[3])
 		if by==follow and local:continue
-		fire_fx(p+Vector3.UP*1.4+ray*0.75,p+ray*row[5]+Vector3.UP*row[6],row[7]==1)
+		var muzzle=p+Vector3.UP*1.4+ray*0.75
+		if by<actors.size() and actors[by].skin!=6 and actors[by].gun!=null:
+			muzzle=actors[by].gun.to_global(Vector3(0,0.036,-0.245))
+		fire_fx(muzzle,p+ray*row[5]+Vector3.UP*row[6],row[7]==1)
 	return fresh
 
 func own_shot(target):
@@ -714,6 +720,7 @@ func play_view(state,dt,yaw,pitch,follow,replay_view=false):
 		a.fake=row.size()>11 and row[11]
 		var outfit=6 if a.fake else int(row[5])
 		if a.skin!=outfit:wear(a,outfit)
+		set_armed(a,outfit==6 or (row.size()>13 and row[13]))
 		if a.fake and not is_instance_valid(a.get("orange")):
 			a.orange=beam(a.gun,"ff681e",Vector3(0,0.036,-0.213),Vector3(0,0.036,-0.252),0.019,1.0,12)
 		if is_instance_valid(a.get("orange")):a.orange.visible=a.fake
@@ -930,14 +937,20 @@ func see_through(follow,behind,me):
 # Whoever a bullet through the crosshair meets first, or -1
 func pick(follow):
 	var from=cam.global_position
-	var to=from-cam.global_transform.basis.z*Round.SHOT
 	var me=actors[follow].root.position
+	var ray=-cam.global_transform.basis.z
+	if not first_person:
+		# Ignore people between the shoulder camera and the shooter.
+		var forward=Vector3(ray.x,0,ray.z).normalized()
+		from+=ray*maxf(0,(me-from).dot(forward))/maxf(0.01,forward.dot(ray))
+	var to=from+ray*(Round.SHOT if first_person else Round.SHOT+2.0)
 	var best=INF
 	var chosen=-1
 	for i in actors.size():
 		var a=actors[i]
 		if i==follow or a.gone or not a.root.visible:continue
 		var p=a.root.position
+		if not first_person and Vector2(p.x-me.x,p.z-me.z).length()>Round.SHOT:continue
 		var d=INF
 		if a.get("prop")!=null:
 			var point=a.bounds.intersects_segment(a.root.to_local(from),a.root.to_local(to))

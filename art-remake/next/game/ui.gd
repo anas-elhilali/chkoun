@@ -19,7 +19,10 @@ var input_name
 var invite
 var hint
 var start_button
-var practice_button
+var solo_guard=true
+var solo_props=false
+var solo_ffa=false
+var mode_buttons=[]
 var st={}
 var markers=[]
 var player_rows=[]
@@ -44,8 +47,8 @@ var waiting=[]
 var slider_note=[]
 var label_top=129
 const Center=HORIZONTAL_ALIGNMENT_CENTER
-const MenuDark=Color("242326e8")
-const MenuSoft=Color("e9e4de")
+const MenuDark=Color("333336fa")
+const MenuSoft=Color("cdcbca")
 const Dark=Color("215358")
 
 func _ready():
@@ -91,7 +94,7 @@ func shop(i):
 
 func event_text(what,name):
 	if what=="miss" and st.get("mode")==Round.PROP_HUNT:return name+t(" hit a decoy"," tira 3la lkhod3a")
-	var words={"shot":t(" was shot"," tirou 3lih"),"fired":t(" lost the badge"," khser lbadge"),"miss":t(" shot a bystander"," tira 3la wa7ed bri2"),"swap":t(" is now a guard"," daba 3essass"),"rescue":t(" is back on their feet"," rje3 m3a nass")}
+	var words={"shot":t(" was shot"," tirou 3lih"),"fired":t(" lost the badge"," khser lbadge"),"miss":t(" shot a bystander"," tira 3la wa7ed bri2"),"rescue":t(" is back on their feet"," rje3 m3a nass")}
 	return name+words.get(what,t(" joined the guards"," wlla 3essass"))
 
 # Connection errors arrive from wire.gd in English
@@ -142,10 +145,10 @@ func button(text_value,x,y,w,h,cb,c=Gold,sz=22):
 	b.add_theme_font_override("font",body_font)
 	b.add_theme_font_size_override("font_size",sz)
 	var link=c==Color.TRANSPARENT
-	var fg=Color("211f20") if c in [Gold,Cream] else Cream
+	var fg=Color("201e1a") if c in [Gold,Cream] else Cream
 	for k in ["font_color","font_focus_color","font_hover_color","font_pressed_color"]:
 		b.add_theme_color_override(k,Gold if link and k!="font_color" else fg)
-	b.add_theme_stylebox_override("normal",style(c,9))
+	b.add_theme_stylebox_override("normal",style(c,9,1 if c==MenuDark else 0,Color("ffffff24")))
 	b.add_theme_stylebox_override("hover",style(Color("16151685") if link else c.lightened(0.12),9,0 if link else 1,Cream))
 	b.add_theme_stylebox_override("pressed",style(c.darkened(0.12),9))
 	b.add_theme_stylebox_override("focus",style(Color.TRANSPARENT,9,2,Cream))
@@ -153,6 +156,39 @@ func button(text_value,x,y,w,h,cb,c=Gold,sz=22):
 	b.pressed.connect(func():app.sfx("ui_click");cb.call())
 	form.add_child(b)
 	return b
+
+func selector(labels,widths,x,y,selected,cb):
+	var group=ButtonGroup.new()
+	var buttons=[]
+	for i in labels.size():
+		var b=button(labels[i],x,y,widths[i],49,cb.bind(i),MenuDark,15 if labels.size()>5 else (17 if labels.size()>2 else 20))
+		b.toggle_mode=true
+		b.button_group=group
+		for state in ["pressed","hover_pressed"]:
+			b.add_theme_stylebox_override(state,style(Color("433a2a"),9,2,Gold))
+			b.add_theme_color_override("font_"+state+"_color",Gold)
+		b.set_pressed_no_signal(i==selected)
+		buttons.append(b)
+		x+=widths[i]+8
+	return buttons
+
+func choose_mode(index):
+	if is_host and app.net and app.net.game.phase=="room":
+		app.net.game.settings.mode=index
+		app.net.send_in=0
+
+func solo_mode(index):
+	solo_props=index==1
+	solo_ffa=index==2
+	show_page("practice")
+	mode_buttons[index].grab_focus()
+
+func solo_role(index):
+	solo_guard=index==0
+	queue_redraw()
+
+func start_solo():
+	app.train(solo_guard,solo_props,solo_ffa)
 
 func field(value,ph,x,y,w,max_chars):
 	var b=LineEdit.new()
@@ -167,7 +203,7 @@ func field(value,ph,x,y,w,max_chars):
 	b.add_theme_color_override("font_placeholder_color",MenuSoft)
 	b.add_theme_color_override("caret_color",Gold)
 	for typ in ["normal","focus","read_only"]:
-		var s=style(Color("121114ac"),9,2 if typ=="focus" else 1,Gold if typ=="focus" else Color("ffffff80"))
+		var s=style(Color("141416bd"),9,2 if typ=="focus" else 1,Gold if typ=="focus" else Color("ffffff80"))
 		s.content_margin_left=17
 		s.content_margin_right=17
 		b.add_theme_stylebox_override(typ,s)
@@ -182,7 +218,7 @@ func slider(group,x,y,w):
 	s.max_value=100
 	s.step=5
 	s.value=app.audio.levels[group]*100
-	s.focus_mode=FOCUS_NONE
+	s.focus_mode=FOCUS_ALL
 	var line=style(MenuDark,5)
 	line.content_margin_top=5
 	line.content_margin_bottom=5
@@ -233,16 +269,16 @@ func show_page(page):
 	var dark=MenuDark
 	var back=t("Back","Rje3")
 	if page=="home":
-		input_name=field(app.nickname,t("Your nickname","Smitk"),62,218,344,16)
+		input_name=field(app.nickname,t("Your nickname","Smitk"),62,196,398,16)
 		input_name.text_changed.connect(func(value):app.nickname=value)
-		button(t("Host Game","7ell partie"),62,306,344,56,app.host,Gold,23)
-		button(t("Join Game","Dkhol l'partie"),62,374,344,56,app.join_page,dark,23)
-		button(t("Play vs AI","Jrreb m3a AI"),62,442,344,56,app.practice,dark,23)
-		button(t("How to play","Kifach tl3eb"),62,512,344,44,app.how_to,Color.TRANSPARENT,19)
-		button(t("Settings","Tbdil"),48,633,98,42,app.settings,Color.TRANSPARENT,18)
-		button(t("Sound","Sawt"),152,633,84,42,app.open_sound,Color.TRANSPARENT,18)
-		button(t("Quit","Khrej"),242,633,70,42,app.quit_game,Color.TRANSPARENT,18)
-		button("English" if ar_mode else "Darija",1140,30,104,40,app.language,dark,17)
+		button(t("Host Game","7ell partie"),62,288,398,60,app.host,Gold,23)
+		button(t("Join Game","Dkhol l'partie"),62,360,398,60,app.join_page,MenuDark,23)
+		button(t("Play vs AI","Jrreb m3a AI"),62,432,398,60,app.practice,MenuDark,23)
+		button(t("How to play","Kifach tl3eb"),62,506,398,48,app.how_to,Color.TRANSPARENT,19)
+		button(t("Settings","Tbdil"),48,619,126,48,app.settings,Color.TRANSPARENT,18)
+		button(t("Sound","Sawt"),198,619,126,48,app.open_sound,Color.TRANSPARENT,18)
+		button(t("Quit","Khrej"),348,619,126,48,app.quit_game,Color.TRANSPARENT,18)
+		button("English" if ar_mode else "Darija",1132,30,112,46,app.language,dark,18)
 	elif page=="join":
 		invite=field(app.previous_code,t("Paste your FAC1: invite","Lse9 l'invitation hna"),62,303,405,146)
 		invite.grab_focus()
@@ -259,28 +295,29 @@ func show_page(page):
 		settings_controls(62,190,396)
 		button(back,62,606,130,48,app.home,dark)
 	elif page=="practice":
-		button(t("Hunt as guard","L3eb 3essass"),62,274,400,61,app.train.bind(true),Gold,24)
-		button(t("Play as thief","L3eb cheffar"),62,351,400,61,app.train.bind(false),Cream,24)
-		button(t("Hunt props","Qlleb 3la l7wayj"),62,470,192,55,app.train.bind(true,true),Gold,19)
-		button(t("Hide as prop","Tkhbba"),266,470,196,55,app.train.bind(false,true),Cream,19)
+		mode_buttons=selector([mode_names()[Round.CATCH],"Prop Hunt","Free for All"],[112,132,140],62,215,2 if solo_ffa else int(solo_props),solo_mode)
+		if not solo_ffa:selector([t("Guard","3essass"),t("Prop","Mkhebbi") if solo_props else t("Thief","Cheffar")],[196,196],62,378,int(not solo_guard),solo_role)
+		button(t("Start game","Bda l'partie"),62,528,400,60,start_solo,Gold,23)
 		button(back,62,606,130,48,app.home,dark)
 	elif page=="replay":
 		button(t("Skip","Douz"),1080,32,146,46,app.results,MenuDark,19)
 	elif page in ["room","end"]:
+		if page=="end" and st.mode==Round.FFA and not st.get("clip",{}).is_empty():
+			button(t("Replay","I3ada"),990,89,172,44,app.replay,Gold,18)
 		if page=="end" and st.get("awards",[]).size()==5:
 			button(t("Stats","Ar9am") if award_view else t("Awards","Jawa2iz"),1006,89,158,44,toggle_awards,dark,18)
 			if not st.get("clip",{}).is_empty():button(t("Replay","I3ada"),817,89,172,44,app.replay,Gold,18)
 		var room=page=="room"
 		choices=[]
 		if is_host:
+			if room:
+				mode_buttons=selector(mode_names(),[57,63,103,83,94,106],630,139,int(st.settings.mode),choose_mode)
+				for i in range(1,Round.SETTINGS.size()):
+					choices.append(button("",875,307+56*(i-1),286,46,app.option.bind(Round.SETTINGS[i]),dark,18))
 			if not app.net.local_only:button(t("Copy invite","Copier code"),613,570,227,60,app.copy_invite,dark,21)
 			start_button=button(t("Start round","Bda") if room else t("Play again","3awed"),862,570,299,60,app.start,Gold,24)
-			if room:
-				for i in Round.SETTINGS.size():
-					var b=button("",867,177+58*i,294,45,app.option.bind(Round.SETTINGS[i]),dark,18)
-					choices.append(b)
-			else:
-				if app.net.local_only:button(t("Switch roles","Bddel lfer9a"),614,570,227,60,app.practice_reset,Cream,20)
+			if not room:
+				if app.net.local_only:button(t("Mode & role","No3 w ddawr"),614,570,227,60,app.practice_reset,Cream,20)
 				else:button(t("Settings","Tbdil"),300,578,218,46,app.lobby,dark,18)
 		button(t("Leave","Khrej"),114,578,132,46,app.home,dark,18)
 	elif page=="pause" and options:
@@ -325,7 +362,7 @@ func settings_controls(x,y,w):
 		app.sensitivity=v
 		app.save_settings())
 	slider_note=[x,y,w]
-	button("Language: English" if not ar_mode else "Lougha: Darija",x,y+97,w,52,app.language,Dark)
+	button("Language: English" if not ar_mode else "Lougha: Darija",x,y+97,w,52,app.language,MenuDark)
 
 func draw_settings():
 	txt(t("Mouse sensitivity","Sor3a dyal souris"),slider_note[0],slider_note[1],20,Cream)
@@ -343,12 +380,12 @@ func heart(p,r,color):
 	draw_colored_polygon(PackedVector2Array([p+Vector2(-r*0.99,-r*0.05),p+Vector2(0,-r*0.42),p+Vector2(r*0.99,-r*0.05),p+Vector2(0,r)]),color)
 
 func backdrop():
-	# Fade into the live scene before the first character.
-	var edge=300 if screen=="home" else 446
-	var shade=Color("100f13cf") if screen=="home" else Color("100f13e6")
-	draw_rect(Rect2(0,0,edge,720),shade)
-	draw_polygon(PackedVector2Array([Vector2(edge,0),Vector2(596,0),Vector2(596,720),Vector2(edge,720)]),
+	var shade=Color("141416e6")
+	draw_rect(Rect2(0,0,438,720),shade)
+	draw_polygon(PackedVector2Array([Vector2(438,0),Vector2(610,0),Vector2(610,720),Vector2(438,720)]),
 		PackedColorArray([shade,Color(shade,0),Color(shade,0),shade]))
+	if screen!="home":
+		txt("CHKOUN   /   LA FAC",62,42,16,MenuSoft)
 
 func _draw():
 	if screen=="replay":
@@ -358,7 +395,7 @@ func _draw():
 		draw_hud()
 		if paused:
 			draw_rect(Rect2(0,0,1280,720),Color("100f1366"))
-			block(425,151,430,456,MenuDark,14)
+			block(425,151,430,456,Color("19191bfa"),14)
 			if sound_open:
 				title(t("Sound","Sawt"),425,170,40,Cream,430,HORIZONTAL_ALIGNMENT_CENTER)
 				draw_sound(469,232,342)
@@ -370,10 +407,13 @@ func _draw():
 	else:
 		backdrop()
 		if screen=="home":
-			title("CHKOUN",60,73,80,Cream)
-			var off=title_font.get_string_size("CHKOUN",HORIZONTAL_ALIGNMENT_LEFT,-1,80).x
-			title("?",60+off,73,80,Gold)
-			txt(t("Nickname","Smitk"),63,185,18,MenuSoft)
+			txt("LA FAC",63,38,17,MenuSoft)
+			txt("v"+str(ProjectSettings.get_setting("application/config/version")),360,38,17,MenuSoft,100,HORIZONTAL_ALIGNMENT_RIGHT)
+			title("CHKOUN",58,58,92,Cream)
+			var off=title_font.get_string_size("CHKOUN",HORIZONTAL_ALIGNMENT_LEFT,-1,92).x
+			title("?",58+off,58,92,Gold)
+			txt(t("NICKNAME","SMITK"),63,166,16,MenuSoft)
+			draw_line(Vector2(62,597),Vector2(460,597),Color(MenuSoft,0.24))
 		elif screen=="settings":
 			title(t("Settings","Tbdil"),61,105,52)
 			draw_settings()
@@ -390,27 +430,37 @@ func _draw():
 				for i in 5:draw_circle(Vector2(78+i*31,367+sin(time*6-i)*6),7,Gold)
 				txt(t("Temporary room via Cloudflare","Salon mouaqqat b Cloudflare"),63,426,18,MenuSoft)
 		elif screen=="practice":
-			title(t("Play vs AI","Jrreb m3a AI"),62,110,50)
-			txt("PROP HUNT",63,432,20,MenuSoft)
-			draw_multiline_string(body_font,Vector2(63,204),t("Hunt three AI thieves or steal %d items past one AI guard.","Ched 3 cheffara wla sre9 %d 7wayj bla ma ycheddk l3essass.")%Rules.TARGET,HORIZONTAL_ALIGNMENT_LEFT,396,21,-1,Cream)
-			draw_multiline_string(body_font,Vector2(63,552),t("Hold Tab during the round for the rules. No internet needed.","B9a daket 3la Tab bach tchouf l9awanin. Bla internet."),HORIZONTAL_ALIGNMENT_LEFT,390,19,-1,MenuSoft)
+			title(t("Play vs AI","Jrreb m3a AI"),61,81,52)
+			txt(t("GAME MODE","NO3 L'PARTIE"),63,179,17,MenuSoft)
+			txt(str(Round.LENS[0])+" s" if solo_props or solo_ffa else t("10 min","10 d9aye9"),330,179,17,MenuSoft,132,HORIZONTAL_ALIGNMENT_RIGHT)
+			var summary=t("Hide among objects or spot the moving props.","Tkhbba bin l7wayj wla 9lleb 3la li kayt7rko.") if solo_props else t("Find the thieves hiding in the crowd.","Cheffara kaytkhebbaw bin nass. L3essassa kay9ellbo 3lihom.")
+			if solo_ffa:summary=t("Blend in with the crowd. No guards, no teams.","Tkhbba bin nass. Bla 3essassa, bla fra9.")
+			draw_multiline_string(body_font,Vector2(63,298),summary,HORIZONTAL_ALIGNMENT_LEFT,400,18,-1,MenuSoft)
+			txt(t("1   DRAW / HOLSTER","1   KHREJ / KHEBBI LFERDI") if solo_ffa else t("YOUR ROLE","DDAWR DYALK"),63,343,17,MenuSoft)
+			var goal_text=t("Catch three thieves. Shooting a bystander costs a heart.","Ched 3 cheffara. Ila tiriti 3la bri2 katkhser 9elb.") if solo_guard else t("Evade one guard. Hold E to steal and delay your whistle.","Hreb mn 3essass. B9a daket 3la E bach tsre9 w t2ekher tsfira.")
+			if solo_props:
+				goal_text=t("Find three hidden props. Each wrong shot costs a heart.","L9a 3 7wayj mkhbiyin. Kol ghalta katkhesser 9elb.") if solo_guard else t("Avoid one guard until time runs out. Press F to change your disguise.","Hreb mn 3essass 7tta ysali lwe9t. F bach tbddel chkel.")
+			if solo_ffa:goal_text=ruleset(Round.FFA)
+			draw_multiline_string(body_font,Vector2(63,400 if solo_ffa else 462),goal_text,HORIZONTAL_ALIGNMENT_LEFT,400,19,-1,Cream)
 		elif screen=="sound":
 			title(t("Sound","Sawt"),61,115,56)
 			draw_sound(62,218,396)
 		elif screen=="help":
 			title(t("How to play","Kifach tl3eb"),62,90,52)
 			var lines=[
-				[t("Thief","Cheffar"),t("Steal books, chairs, tables and other movable objects. Face one and hold E for %s seconds.","Sre9 ktoba, krassa, twabl w 7wayj khra. Dour lwa7da w b9a daket 3la E %s tania.")%str(Rules.HOLD_SECONDS),t("Steal %d together to win. After %d seconds, your whistle gets louder until you steal.","Ser9o %d bach trb7o. Mora %d tania, tsfira kat3la 7tta tsre9.")%[Rules.TARGET,Rules.WHISTLE_SECONDS]],
-				[t("Guard","3essass"),t("Left click shoots, right click aims. Hit a bystander and you lose a heart and drop your gun.","Clic G tiri, clic D visi. Ila tiriti 3la bri2 tkhser 9elb w ytih lik lferdi."),t("Catch them all or run out the clock. Watch for a hand going to a pocket. Bystanders whistle too.","Chedhom kamlin wla 7besshom 7tta ysali lwe9t. Chouf chkoun kaydir yddo f jibo. Nass kayseffro 7tta homa.")],
-				[t("Move like a local","Dir b7al nass"),t("WASD or ZQSD to move. X walks with the crowd. Space cheers. T talks nearby. Tab shows all controls.","WASD wla ZQSD, X sir m3a nass. Espace chjje3. T hder. Tab l9awanin."),t("In Switch, shooting a thief swaps your roles.","F Tbdel, ila tiriti 3la cheffar katbeddlo.")]]
-			var y=148.0
+				[t("Thief","Cheffar"),t("Survive until time runs out. Face a movable object and hold E for %s seconds to steal it.","B9a mkhebbi 7tta ysali lwe9t. Dour lchi 7aja w b9a daket 3la E %s tania bach tsre9ha.")%str(Rules.HOLD_SECONDS),t("Stealing resets your %d-second whistle timer.","Sser9a katrjje3 lwe9t dyal tsfira l %d tania.")%Rules.WHISTLE_SECONDS],
+				[t("Guard","3essass"),t("Left click shoots, right click aims. Hit a bystander and you lose a heart and drop your gun.","Clic G tiri, clic D visi. Ila tiriti 3la bri2 tkhser 9elb w ytih lik lferdi."),t("Catch every thief before the 10 minutes are up.","Ched cheffara kamlin 9bel ma ysaliw 10 d9aye9.")],
+				["Prop Hunt",t("Press F to change disguise. As a guard, watch for moving objects.","F bach tbddel chkel. Ila knti 3essass, 9lleb 3la l7wayj li kayt7rko."),""],
+				[t("Move like a local","Dir b7al nass"),t("WASD or ZQSD to move. X walks with the crowd. Space cheers.","WASD wla ZQSD, X sir m3a nass. Espace chjje3."),t("T talks nearby. Tab shows all controls.","T hder. Tab l9awanin.")]]
+			var y=161.0
 			for row in lines:
-				title(row[0],63,y,25,Gold)
+				title(row[0],63,y,25,Cream)
 				var at=y+49
 				for k in [1,2]:
+					if row[k]=="":continue
 					draw_multiline_string(body_font,Vector2(63,at),row[k],HORIZONTAL_ALIGNMENT_LEFT,403,17,-1,Cream if k==1 else MenuSoft)
 					at+=body_font.get_multiline_string_size(row[k],HORIZONTAL_ALIGNMENT_LEFT,403,17).y+3
-				y=at-2
+				y=at-6
 	# In a round the banner slot belongs to draw_hud
 	if notice>0 and toast!="" and screen not in ["game","pause"]:draw_toast()
 
@@ -419,15 +469,16 @@ func draw_toast():
 	boxtext(toast,640-w*0.5,96,w,46,20,Ink,toast_color)
 
 func mode_names():
-	return [t("Auto","Auto"),t("Switch","Tbdel"),t("Recruit","Dkhol l7rassa"),t("Jailbreak","L7ebs"),"Prop Hunt"]
+	return [t("Auto","Auto"),t("Catch","Ched"),t("Recruit","Dkhol l7rassa"),t("Jailbreak","L7ebs"),"Prop Hunt","Free for All"]
 
 func ruleset(mode):
 	return [
-		t("Switch with 2–3 players. Recruit with 4–8.","Tbdel m3a 2–3. Dkhol l7rassa m3a 4–8."),
-		t("Shoot a thief to swap roles. The theft count carries over.","Tiri 3la cheffar bach tbeddlo. L7sab dyal sser9a kayb9a."),
+		t("Catch with 2–3 players. Recruit with 4–8.","Ched m3a 2–3. Dkhol l7rassa m3a 4–8."),
+		t("Caught thieves sit out until the next round.","Cheffara li tcheddo kaytsennaw doura jaya."),
 		t("Thieves who are shot get back up as guards.","Cheffara li tirou 3lihom kaynoudo 3essassa."),
 		t("Thieves who are shot stay down. Hold E at the olive tree to bring one friend back.","Cheffara li tirou 3lihom kayb9aw tay7in. B9a daket 3la E 7da zitouna bach trje3 sa7bek."),
-		t("F changes your prop. Survive until time runs out. Decoys cost guards a heart.","F bddel chkel. B9a mkhebbi 7tta ysali lwe9t. Ghalta katkhesser 9elb.")][int(mode)]
+		t("F changes your prop. Survive until time runs out. Decoys cost guards a heart.","F bddel chkel. B9a mkhebbi 7tta ysali lwe9t. Ghalta katkhesser 9elb."),
+		t("+10 per player. Miss or hit a bystander for -5 and a 3s penalty. Highest score wins.","+10 3la la3eb. Ghalta wla bri2 -5 w 3s. Li jma3 kter kayrbe7.")][int(mode)]
 
 func draw_room():
 	if st.is_empty():return
@@ -439,73 +490,106 @@ func draw_room():
 	var mode=int(cfg.mode if room else st.mode)
 	var heading=t("Your lobby","Salon dyalk")
 	var subtitle=t("Invite friends to your private room.","3ayet l s7abk l salon.") if is_host else t("Waiting for the host.","Tsenna moul l'partie.")
+	if room and n==8 and is_host:subtitle=t("Room full. Choose a mode and start.","Salon 3amer. Khtar no3 l'partie w bda.")
 	if room and app.net.local_only:subtitle=t("Practice with three AI rivals","Jrreb m3a 3 AI")
 	if not room:
-		var team=t("Guards win!","Rb7o l3essassa!") if st.result in ["time","caught","thieves_gone"] else t("Thieves win!","Rb7o cheffara!")
-		var why={"time":t("Time ran out.","Sala lwe9t."),"caught":t("Every thief got shot.","Cheffara kamlin ta7o!"),"strikes":t("The guards ran out of hearts.","L3essassa salaw lihom l9loub."),"stolen":t("The thieves stole %d items.","Cheffara ser9o %d 7wayj.")%Rules.TARGET,"left":t("A player disconnected.","Chi wa7ed khrej."),"guards_gone":t("Every guard left.","L3essassa kamlin khrjo."),"thieves_gone":t("Every thief left.","Cheffara kamlin khrjo.")}.get(st.result,"")
+		var team=t("Guards win!","Rb7o l3essassa!") if st.result in ["caught","thieves_gone"] else t("Thieves survived!","B9aw cheffara!")
+		var why={"survived":t("Time ran out.","Sala lwe9t."),"caught":t("Every thief was caught.","Cheffara kamlin tcheddo!"),"strikes":t("The guards ran out of hearts.","L3essassa salaw lihom l9loub."),"guards_gone":t("Every guard left.","L3essassa kamlin khrjo."),"thieves_gone":t("The remaining thieves left.","Cheffara lli b9aw khrjo.")}.get(st.result,"")
 		if mode==Round.PROP_HUNT:
 			if st.result in ["survived","strikes","guards_gone"]:team=t("Props win!","Rb7o lmkhbyin!")
 			if st.result=="survived":why=t("A prop survived.","B9a wa7ed mkhebbi.")
 			if st.result=="caught":why=t("All props caught.","Cheddo kolchi.")
-		var cut=st.result=="left"
-		if cut:team=t("Round ended","Salat l'partie")
+		if mode==Round.FFA:
+			team="Free for All"
+			why=t("Top score","A7san no9ta")+"  "+st.who
 		heading=team
 		subtitle=why
-		if played and not cut:
+		if played:
 			heading=t("You win!","Rbe7ti!") if st.get("won",false) else t("You lose","Khserti")
 			subtitle=team+" "+why
 	draw_rect(Rect2(0,0,1280,720),Color("100f1355"))
-	block(69,48,1142,625,Color("19181aed"),26)
+	block(69,48,1142,625,Color("19191bf7"),26)
 	
-	var big=played and st.result!="left"
-	title(heading,114,73 if big else 83,58 if big else 48,Gold,470)
+	var big=played
+	title(heading,114,73 if big else 83,58 if big else 48,Cream,470)
 	draw_multiline_string(body_font,Vector2(116,146+body_font.get_ascent(19)),subtitle,HORIZONTAL_ALIGNMENT_LEFT,470,19,2,Cream)
 	draw_line(Vector2(599,93),Vector2(599,538),Color("ffffff40"),2)
 	txt(t("PLAYERS","L3ABA")+"   "+str(n)+" / 8",116,207,17,MenuSoft)
 	txt(t("WINS","RBA7"),489,207,17,MenuSoft,65,HORIZONTAL_ALIGNMENT_RIGHT)
-	if not room:txt(t("STARTED","BDA"),370,207,17,MenuSoft)
+	if not room and mode!=Round.FFA:
+		txt(t("ROLE","DDAWR"),307,207,17,MenuSoft)
+		txt(t("STATUS","L7ALA"),390,207,17,MenuSoft)
+	var best_score=-INF
+	if not room and mode==Round.FFA:
+		for p in st.players:
+			if not p[4]:best_score=maxf(best_score,p[6])
 	for i in n:
 		var row=st.players[i]
 		var y=244+i*37
 		if i%2==0:block(114,y-3,456,34,Color("ffffff10"),7)
-		if i==me and not room:draw_style_box(style(Color("49433b"),7,2,Gold),Rect2(114,y-3,456,34))
-		txt(str(row[0]),127,y,19,Cream,234)
-		var guard=row[10] if row.size()>10 else row[2]
-		var job=(t("HOST","MOUL SALON") if row[5] else "") if room else (t("Guard","3essass") if guard else (t("Prop","Mkhebbi") if mode==Round.PROP_HUNT else t("Thief","Cheffar")))
-		txt(job,371,y+1,17,Gold)
+		if i==me and not room:draw_style_box(style(MenuDark,7,2,Gold),Rect2(114,y-3,456,34))
+		txt(str(row[0]),127,y,19,Cream,234 if room else 174)
+		if room:
+			if row[5]:txt(t("HOST","MOUL SALON"),371,y+1,17,Gold)
+		elif mode==Round.FFA:
+			if not row[4] and row[6]==best_score:txt(t("Winner","Rabe7"),390,y+1,17,Mint)
+		elif not row[4]:
+			var guard=row[10]
+			var job=t("Guard","3essass") if guard else (t("Prop","Mkhebbi") if mode==Round.PROP_HUNT else t("Thief","Cheffar"))
+			txt(job,307,y+1,17,Gold)
+			if not guard:
+				var caught=row[2] or row[3]
+				txt(t("Caught","Tchedd") if caught else t("Survived","B9a"),390,y+1,17,MenuSoft if caught else Mint)
 		txt(str(int(row[1])),497,y,19,Cream,53,HORIZONTAL_ALIGNMENT_RIGHT)
 	if room:
-		title(t("Round settings","L9awanin"),641,87,34)
-		txt(t("Click a setting to change it.","Cliki bach tbddel.") if is_host else t("Set by the host","Moul salon kaykhtar"),643,134,17,MenuSoft)
-		var labels=[t("When shot","Mlli ytiriw 3lih"),t("Starting guards","L3essassa"),t("Time","Lwe9t"),t("Crowd","Nass"),t("First guard","3essass lowwel")]
-		var values=[mode_names()[mode],str(int(cfg.guards)),str(Round.LENS[int(cfg.length)])+" s",str(Round.CROWDS[int(cfg.density)])+(" decoys" if mode==Round.PROP_HUNT else " NPCs"),[t("Rotate","B ddour"),t("Host first","Moul salon"),t("Guests first","Dyaf")][int(cfg.first)]]
+		title(t("Game mode","No3 l'partie"),630,78,36)
+		if is_host:
+			for i in mode_buttons.size():
+				mode_buttons[i].set_pressed_no_signal(i==mode)
+		else:
+			txt(mode_names()[mode],631,144,24,Gold)
+			txt(t("Chosen by host","Moul salon kaykhtar"),868,150,17,MenuSoft,293,HORIZONTAL_ALIGNMENT_RIGHT)
+		draw_multiline_string(body_font,Vector2(632,222),ruleset(mode),HORIZONTAL_ALIGNMENT_LEFT,529,18,-1,MenuSoft)
+		draw_line(Vector2(630,259),Vector2(1161,259),Color(MenuSoft,0.25))
+		txt(t("ROUND SETTINGS","L9AWANIN"),631,272,16,MenuSoft)
+		var labels=[t("Starting guards","L3essassa"),t("Time","Lwe9t"),t("Crowd","Nass"),t("First guard","3essass lowwel")]
+		var time_option=mode in [Round.PROP_HUNT,Round.FFA]
+		var duration=str(Round.LENS[int(cfg.length)])+" s" if time_option else t("10 min","10 d9aye9")
+		var values=[str(int(cfg.guards)),duration,str(Round.CROWDS[int(cfg.density)])+(" decoys" if mode==Round.PROP_HUNT else " NPCs"),[t("Rotate","B ddour"),t("Host first","Moul salon"),t("Guests first","Dyaf")][int(cfg.first)]]
 		for i in labels.size():
-			txt(labels[i],643,185+i*58,20,Cream,216)
-			if is_host:
+			if mode==Round.FFA and i in [0,3]:
+				if is_host:choices[i].visible=false
+				continue
+			txt(labels[i],632,317+i*56,20,Cream,216)
+			var editable=is_host and (i!=1 or time_option)
+			if is_host:choices[i].visible=editable
+			if editable:
 				choices[i].text=values[i]+"    ›"
-			else:txt(values[i],873,185+i*58,20,Gold)
+			else:txt(values[i],875,317+i*56,20,Cream,286,Center)
 		if is_host:
 			start_button.text=t("Warm up vs AI","Jrreb m3a AI") if n==1 else t("Start round","Bda")
-			if n>1 and int(cfg.guards)>=n:
-				txt(t("Guard count capped at ","L3essassa 7ta ")+str(n-1),270,592,17,Gold,302)
-		txt(t("Private code  /  Keep this app open","Code privé  /  Khlli l'jeu me7loul"),644,531,17,MenuSoft)
+			if mode!=Round.FFA and n>1 and int(cfg.guards)>=n:
+				txt(t("Guard count capped at ","L3essassa 7ta ")+str(n-1),270,590,16,Gold,321)
+			elif not app.net.local_only:
+				txt(t("Keep your invite private.","Khlli code bin s7abk."),270,590,17,MenuSoft)
 	elif award_view and st.get("awards",[]).size()==5:
 		draw_awards()
 	else:
 		title(t("Round ","Doura ")+str(int(st.round)),643,87,34)
 		var cols=[662,860,1058]
 		var heads=[t("Hits","Sabat"),t("Thefts","Ser9at"),t("Mistakes","Ghalat")]
+		if mode==Round.FFA:heads=[t("Kills","Sabat"),t("Points","No9at"),t("Misses","Ghalat")]
 		if mode==Round.PROP_HUNT:heads[1]=t("Points","No9at")
 		for j in cols.size():txt(heads[j],cols[j],207,17,MenuSoft,72,Center)
 		for i in n:
 			var y=244+i*37
 			if i%2==0:block(625,y-3,544,34,Color("ffffff10"),7)
-			if i==me:draw_style_box(style(Color("49433b"),7,2,Gold),Rect2(625,y-3,544,34))
-			for j in cols.size():txt(str(int(st.players[i][6 if mode==Round.PROP_HUNT and j==1 else 7+j])),cols[j],y,19,Cream,72,Center)
-		if mode!=Round.PROP_HUNT:txt(t("%d / %d items stolen","%d / %d 7wayj tser9o")%[int(st.total),int(st.quota)],644,142,19,MenuSoft)
+			if i==me:draw_style_box(style(MenuDark,7,2,Gold),Rect2(625,y-3,544,34))
+			for j in cols.size():txt(str(int(st.players[i][6 if mode in [Round.PROP_HUNT,Round.FFA] and j==1 else 7+j])),cols[j],y,19,Cream,72,Center)
+		if mode not in [Round.PROP_HUNT,Round.FFA]:txt(t("%d items stolen","%d 7wayj tser9o")%int(st.total),644,142,19,MenuSoft)
 	if not is_host:
 		txt(t("Waiting for host…","Tsenna moul l'partie…"),644,584,22,MenuSoft)
-	if room:draw_multiline_string(body_font,Vector2(270,591),ruleset(mode),HORIZONTAL_ALIGNMENT_LEFT,320,17,-1,MenuSoft)
+
 
 const SHOP_COLORS=Stops.COLORS
 
@@ -573,9 +657,11 @@ func draw_hud():
 	var seek=st.role=="seek"
 	var mode=int(st.mode)
 	var hunt=mode==Round.PROP_HUNT
+	var ffa=mode==Round.FFA
 	var intro_banner=hide and st.ready>0 and st.ready<=(9 if hunt else 2)
 	label_top=270 if intro_banner else (167 if notice>0 or st.wqef or st.get("campus","")!="" else 129)
 	var tag=t("THIEF","CHEFFAR") if hide else (t("GUARD","3ESSASS") if seek else t("WATCHING","KATTFERREJ"))
+	if ffa and st.body>=0:tag="FREE FOR ALL"
 	if hunt and hide:
 		var names=["Chair","Table","Water cooler","Plant","Teapot","Caf� chair","Sidi Ali","Bin","Football","Backpack","Copier","Moped"]
 		if ar_mode:names=["Korsi","Tabla","Berrada","Nebta","Berrad","Korsi l9hwa","Sidi Ali","Poubelle","Kora","Cartable","Photocopie","Moteur"]
@@ -603,12 +689,14 @@ func draw_hud():
 		status=t("Whistle in %ds","Tsfira f %ds")%alarm
 		if st.overdue:status=t("Whistling now","Katseffer daba")
 		if alarm<=5 or st.overdue:tint=Red
+	elif ffa and st.body>=0:
+		status=t("1   Holster","1   Khebbi lferdi") if seek else t("1   Draw gun","1   Khrej lferdi")
 	elif seek:
 		status=str(int(st.remaining))+t(" hiding"," mkhebbiyin")
 	var role_width=body_font.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
 	hud_text(tag,30,27,14,Mint)
 	if status:hud_text(status,48+role_width,27,14,tint)
-	if seek and st.ready<=0:
+	if seek and st.ready<=0 and not ffa:
 		for i in Round.HEARTS:
 			var full=i<int(st.hearts)
 			var p=Vector2(33+i*27,70)
@@ -618,14 +706,17 @@ func draw_hud():
 			# The heart just lost swells and fades
 			if i==int(st.hearts) and hurt>0:heart(p,9+20*(1.0-hurt),Color(1.0,0.3,0.25,hurt*0.8))
 	hud_text("%d:%02d"%[int(sec/60.0),sec%60],601,25,21,Red if sec<=12 else Cream,78,Center)
-	var score=t("Stolen","Tser9o")+"  %d/%d"%[int(st.total),int(st.quota)]
+	var score=t("Stolen","Tser9o")+"  %d"%int(st.total)
 	if hunt:score=("Prop Hunt    %d pts   (+%d)"%[st.score,st.get("bonus",0)]) if hide else "Prop Hunt"
 	var guards=t("Guards","L3essassa")
 	var score_width=body_font.get_string_size(score+"    "+guards,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+65
-	hud_text(score+"    "+guards,1274-score_width,27,14,Cream)
-	heart(Vector2(1228,36),8,HudShadow)
-	heart(Vector2(1228,36),6,Red)
-	hud_text(str(int(st.guard_hearts)),1239,27,14,Cream)
+	if ffa:
+		hud_text("%d pts"%int(st.score),1080,25,21,Gold,168,HORIZONTAL_ALIGNMENT_RIGHT)
+	else:
+		hud_text(score+"    "+guards,1274-score_width,27,14,Cream)
+		heart(Vector2(1228,36),8,HudShadow)
+		heart(Vector2(1228,36),6,Red)
+		hud_text(str(int(st.guard_hearts)),1239,27,14,Cream)
 	if not app.net.hosting and app.net.ping>0 and Input.is_key_pressed(KEY_TAB):
 		hud_text(str(int(app.net.ping))+" ms",1084,122,17,Mint,120,Center)
 	if st.ready<=0 or not seek:
@@ -693,9 +784,12 @@ func draw_hud():
 		prompt=t("Hold E to steal   /   Scroll to select","E bach tsre9   /   Rouletta bach tkhtar")
 	elif seek and st.penalty:
 		prompt=t("That was a bystander!    Picking up your gun   %ds","Hadak bri2!    Kathezz lferdi   %ds")%int(st.penalty)
+		if ffa:prompt=t("-5 points    Gun ready in %ds","-5 no9at    Tsenna %ds")%int(st.penalty)
 		if hunt:prompt=t("Decoy! Picking up your gun   %ds","Ghalta! Kathezz lferdi   %ds")%int(st.penalty)
 		color=Red
 	elif seek and st.cool>1:prompt=t("Gun ready in ","Tsenna ")+str(int(st.cool))+"s"
+	elif ffa and st.down>0:
+		prompt=t("Respawn in %ds","Ghatrje3 f %ds")%int(st.down)
 	elif st.role=="watch" and st.down>0:
 		var by=str(st.get("by",""))
 		prompt=(t("You got shot!","Tirou 3lik!") if by=="" else t("Shot by %s","%s li tira 3lik")%by)+t("    Back as a guard in %ds","    Ghatrje3 3essass f %ds")%int(st.down)
@@ -711,7 +805,7 @@ func draw_hud():
 		if st.hold>0:
 			block(540,610,200,5,HudShadow,2)
 			block(540,610,2*st.hold,5,Mint,2)
-	if hide or seek:
+	if hide or seek or st.role=="blend":
 		var winded=st.get("winded",false)
 		if winded or st.stamina<100:
 			hud_text(t("Out of breath","T3yiti") if winded else t("Shift   Sprint","Shift   Jri"),29,664,14,Red if winded else Cream)
@@ -761,19 +855,20 @@ func draw_hud():
 	elif Input.is_key_pressed(KEY_M) and not paused and (not seek or st.ready<=0):campus_map()
 
 func draw_intro(mode,tag,hide,seek,banner):
-	var quota=int(st.quota)
 	var lines=[t("Join the next round.","Dkhol f ddoura jaya.")]
 	if hide:
 		lines=[t("Face a movable object and hold E for %s seconds.","Dour lchi 7aja kat7errek w b9a daket 3la E %s tania.")%str(Rules.HOLD_SECONDS),
-			t("Steal %d items together before time runs out.","Ser9o %d 7wayj 9bel ma yssali lwe9t.")%quota,
+			t("Stay free until time runs out.","B9a mkhebbi 7tta ysali lwe9t."),
 			t("After %d seconds, your whistle gets louder until you steal.","Mora %d tania, tsfira kat3la 7tta tsre9.")%Rules.WHISTLE_SECONDS]
 	elif seek:
 		lines=[t("Watch for a hand going to a pocket. Bystanders whistle quietly too.","Chouf chkoun kaydir yddo f jibo. 7tta nass kayseffro b chwia."),
-			t("Catch every thief or keep them below %d until time runs out.","Ched cheffara kamlin wla 7besshom 9bel %d 7wayj 7tta ysali lwe9t.")%quota,
+			t("Catch every thief before time runs out.","Ched cheffara kamlin 9bel ma ysali lwe9t."),
 			t("Don't shoot bystanders: you lose a heart and drop your gun.","Ma ttirich 3la bri2: tkhser 9elb w ytih lik lferdi.")]
 	if mode==Round.PROP_HUNT:
 		if hide:lines=[t("F changes prop. R smokes. G taunts (+5).","F bddel. R lghbra. G dir ssda3 (+5)."),t("Stay hidden until time runs out.","B9a mkhebbi 7tta ysali lwe9t."),t("You whistle every 15 seconds.","Katseffer kol 15 tania.")]
 		elif seek:lines=[t("Find the moving objects. Listen for whistles.","Qlleb 3la l7wayj li kayt7erko. Sme3 tsfira."),t("Shoot all hidden players before time runs out.","Ched kolchi 9bel ma ysali lwe9t."),t("Each decoy costs one heart.","Kol ghalta b 9elb.")]
+	if mode==Round.FFA and st.body>=0:
+		lines=[t("Press 1 to draw or holster your gun.","1 bach tkherrej wla tkhebbi lferdi."),t("Right click to aim. Left click to shoot.","Clic droit visi. Clic gauche tiri."),t("You respawn after 4 seconds.","Ghatrje3 mora 4 tawani.")]
 	var colors=[Cream,Mint,Red]
 	if banner:
 		block(240,113,800,128,Fade,20)
@@ -790,8 +885,9 @@ func draw_intro(mode,tag,hide,seek,banner):
 func draw_guide(mode):
 	block(212,101,856,548,Color("092b32fa"),24)
 	title(mode_names()[mode],256,136,37,Gold)
-	var objective=t("Steal %d together. Guards win on time or by catching all thieves.","Ser9o %d m3a b3d. L3essassa kayrb7o ila cheddo kolchi wla sala lwe9t.")%Rules.TARGET
+	var objective=t("Guards have 10 minutes to catch all thieves. Stay free to survive.","L3essassa 3ndhom 10 d9aye9 bach ycheddo kolchi. B9a mkhebbi.")
 	if mode==Round.PROP_HUNT:objective=t("Hunt every hiding player before time runs out. Listen for whistles every 15s.","Ched kolchi 9bel ma ysali lwe9t. Sme3 tsfira kol 15 tania.")
+	if mode==Round.FFA:objective=t("Find the players hiding in the crowd. You respawn in 4 seconds.","L9a l3aba bin nass. Ghatrje3 f 4 tawani.")
 	txt(objective,257,186,19,Mint,749)
 	draw_multiline_string(body_font,Vector2(257,231),ruleset(mode),HORIZONTAL_ALIGNMENT_LEFT,749,17,2,Cream)
 	var rows=[
@@ -807,6 +903,11 @@ func draw_guide(mode):
 		rows[2]=["F    G",t("Cycle 12 props. Taunt for +5 points every 12s.","Bddel bin 12 chkel. Dir ssda3 +5 kol 12 tania.")]
 		rows[3]=["R    M",t("Props throw smoke. Hold M for the map.","Dir lghbra. M bach tchouf lplan.")]
 		rows[4]=["LMB    RMB    G",t("Shoot, aim, mark a suspect.","Tiri, visi, 3ellem.")]
+	elif mode==Round.FFA:
+		rows[2]=["1",t("Draw or holster your gun.","Khrej wla khebbi lferdi.")]
+		rows[3]=["M",t("Show the map.","Chouf lplan.")]
+		rows[4]=["LMB    RMB",t("Shoot, aim.","Tiri, visi.")]
+		rows[6]=["2    3","Fin l9ism?      /      Dima Maghrib!"]
 	else:
 		rows.insert(4,["G    Y    H    B    U",t("Fake whistle, swap once, hands up, peel, guard disguise (5s).","Tsfira, bddel merra, yddik lfo9, 9chra, lbess 3essass (5s).")])
 	var spacing=38 if rows.size()>8 else 43

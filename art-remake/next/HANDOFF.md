@@ -4,9 +4,9 @@ This release includes the campus, Prop Hunt, campus events and round replays.
 
 ## Start here
 
-- Run `../../Chkoun.exe` or extract `../Chkoun-0.14-Replay.zip`. Keep the helper and Licenses beside the game. See PLAY.txt for controls and hosting.
+- Run `../../Chkoun.exe` or extract the latest Windows release from GitHub. Keep the helper and Licenses beside the game. See PLAY.txt for controls and hosting.
 - For development open `game/project.godot` in Godot 4.8. This directory is the active 0.14 Replay source.
-- Play vs AI starts either role offline. Hold M for the campus plan. Thieves hold E facing an available item. The shared target, hold duration and personal whistle timing are in game/settings.gd. Jailbreak rescues happen at the olive tree.
+- Play vs AI starts either role offline. Hold M for the campus plan. Thieves hold E facing an available item. The chase duration, hold duration and personal whistle timing are in game/settings.gd. Jailbreak rescues happen at the olive tree.
 - Use the same 0.14 Replay build on every PC in a room. The campus uses FAC1 invites.
 
 ## Assets and map
@@ -16,9 +16,13 @@ This release includes the campus, Prop Hunt, campus events and round replays.
 - The map uses Blender X and negative Y for Godot X and Z. game/campus.gd handles the walk grid, building entrances, camera and visibility. The elevation test uses sampled 3D cover over lecture hall seats. Door labels and map pins share game/stops.gd.
 - After changing map geometry, import into Godot, run the rendered --path game --script ../plan.gd and import again. This rebuilds game/campus_plan.png. The map uses a 96 by 80 metre projection around the campus. win_icon.gd packages Fez.svg as a Windows .ico.
 
+## Free for All checks
+
+Run qa/ffa.gd for scoring and respawns, qa/ffa_ui.gd for the third-person pistol and qa/ffa_net.gd for local multiplayer.
+
 ## Theft build checks
 
-Run qa/theft.gd for independent timers, simultaneous claims and complete scripted Play vs AI matches. The updated rules, fixes, debug, full, network and guest scripts cover host rules, rendering and local multiplayer. All players must use the theft build.
+Run qa/theft.gd for independent timers, simultaneous claims and scripted Play vs AI matches. The updated rules, fixes, debug, full, network and guest scripts cover host rules, rendering and local multiplayer. All players must use the same build.
 
 ## Original release checks (before the theft update)
 

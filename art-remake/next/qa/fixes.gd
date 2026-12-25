@@ -36,44 +36,40 @@ func _initialize():
 	kill(g,2,3)
 	hold(g,4,Round.TREE+Vector2(6.4,0),Round.TREE,2.4)
 	check(not g.members[3].out and g.members[1].out and g.members[1].guard,"rescue picks the thief")
-	# Jailbreak keeps its quota
+	# A catch leaves the chase running while someone is still free.
 	g=reset(3,4,1)
-	var q=g.quota
 	kill(g,1,2)
 	kill(g,1,3)
-	check(g.quota==q and g.active(false)==1,"jailbreak quota stays")
+	check(g.active(false)==1 and g.over_why=="","jailbreak continues")
 	g=reset(2,4,1)
 	kill(g,1,2)
 	kill(g,1,3)
-	check(g.quota==Round.Ruleset.TARGET,"Recruit quota stays")
+	check(g.active(false)==1 and g.over_why=="","recruit continues")
 	# Leaving
 	g=reset(2,4,1)
 	g.leave(1)
 	check(g.result=="guards_gone" and g.members[2].points==1,"guards left, thieves win")
 	g=reset(2,4,1)
 	for id in [2,3]:g.leave(id)
-	check(g.phase=="play" and g.quota==Round.Ruleset.TARGET,"last thief after others quit "+str(g.quota))
+	check(g.phase=="play" and g.active(false)==1,"last thief after others quit")
 	g.leave(4)
 	check(g.result=="thieves_gone" and g.members[1].points==1,"thieves left, guards win")
 	g=reset(1,2,1)
 	g.members[2].score=9
 	g.leave(1)
-	check(g.result=="left" and g.members[2].points==1 and g.snapshot(2).won,"switch opponent left")
+	check(g.result=="guards_gone" and g.members[2].points==1 and g.snapshot(2).won,"guard left Catch")
 	g=reset(1,3,2)
+	g.seconds=0.5
 	kill(g,1,3)
-	g.leave(2)
-	check(g.phase=="play","thief on the ground still counts")
-	g.leave(1)
-	check(g.phase=="end","no guard left")
-	g=reset(1,3,2)
-	kill(g,1,3)
-	g.leave(1)
-	g.step(2.6)
-	check(g.phase=="play" and not g.members[3].guard and g.active(false)==1,"shooter left before the swap")
-	# Down when the last item is stolen
+	g.step(1.9)
+	check(g.result=="caught" and g.members[1].won,"last catch before the buzzer wins")
+	# Down when the timer expires
 	g=reset(2,5,1)
 	kill(g,1,2)
-	g.finish("stolen")
+	g.seconds=0.01
+	g.step(0.03)
+	var players=g.snapshot(3).players
+	check(players[1][3] and not players[2][3],"results distinguish a downed thief from a survivor")
 	check(g.members[2].points==0 and g.members[3].points==1,"shot thief does not win")
 	# Blending rests your legs
 	g=reset(2,4,1)
@@ -112,7 +108,7 @@ func _initialize():
 	g=Round.new()
 	g.enter(1,"Host")
 	g.start()
-	g.finish("time")
+	g.finish("survived")
 	g.enter(2,"Friend")
 	check(g.members.size()==2,"bots leave the lobby")
 	# AI rescue

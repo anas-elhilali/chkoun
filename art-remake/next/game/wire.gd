@@ -1,6 +1,6 @@
 extends RefCounted
-# Campus clients use a different world and movement grid from Bab Lbhar.
-const PROTOCOL=106
+# Clients in a room must agree on the round rules and state.
+const PROTOCOL=108
 const Round = preload("res://match.gd")
 const TUNNEL_HASH = "6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264"
 var server=TCPServer.new()
@@ -58,7 +58,7 @@ func sync_prediction(st):
 
 func predict(dir,run,dt,st):
 	if st.get("slip",0)>0:return
-	var guard=st.role=="seek"
+	var guard=st.role=="seek" and st.mode!=Round.FFA
 	var speed=(Round.GUARD_SPRINT_SPEED if guard else 5.2) if run and not st.winded and st.stamina>0 else (3.65 if guard else 2.55)
 	# Same small slices as the host, so both land in the same place.
 	var n=maxi(1,ceili(dt/0.034))

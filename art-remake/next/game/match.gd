@@ -29,16 +29,21 @@ var cues=[]
 var tick=0.0
 var round_id=0
 var seconds=0.0
-var length=105
+var length=Ruleset.CHASE_SECONDS
 const PROP_HUNT=4
+const FFA=5
+const KILL_POINTS=10
+const MISS_COST=5
+const RESPAWN=4.0
 # Campus loot IDs for chair, table, water cooler and plant.
 const FORMS=[14,6,133,146,2001,2002,2003,2004,2005,2006,2007,2008]
 const TAUNT_POINTS=5
 const TAUNT_DELAY=12.0
 const PULSE=15.0
-var mode=1 # 1 Switch, 2 Recruit, 3 Jailbreak, 4 Prop Hunt
+const CATCH=1
+const RECRUIT=2
+var mode=CATCH # 3 Jailbreak, 4 Prop Hunt
 var total=0
-const quota=Ruleset.TARGET
 var taken=[]
 var shots=[]
 var shot_id=0
@@ -99,8 +104,8 @@ func leave(uid):
 	crowd[m.body].gesture=0.0
 	crowd[m.body].pose=3
 	if over_why!="":return
-	if mode==1:
-		if guards_left()==0 or thieves_left()==0:finish("left")
+	if mode==FFA:
+		if members.values().filter(func(p):return p.body>=0).size()<2:finish("score")
 		return
 	if guards_left()==0:finish("guards_gone")
 	elif active(false)==0:finish("thieves_gone")
@@ -126,15 +131,7 @@ func active(guards):
 # Thieves on the ground in Recruit are about to get up as guards
 func guards_left():
 	var count=active(true)
-	if mode==2:
-		for m in members.values():
-			if m.body>=0 and not m.guard and m.down>0:count+=1
-	return count
-
-# In Switch someone on the ground is only between roles
-func thieves_left():
-	var count=active(false)
-	if mode==1:
+	if mode==RECRUIT:
 		for m in members.values():
 			if m.body>=0 and not m.guard and m.down>0:count+=1
 	return count
@@ -153,8 +150,9 @@ func over(reason):
 
 func cycle(k):
 	if phase!="room" or k not in SETTINGS:return
+	if k=="length" and settings.mode not in [PROP_HUNT,FFA]:return
 	if k=="guards":settings.guards=settings.guards%3+1
-	else:settings[k]=(settings[k]+1)%({"mode":5,"length":4,"density":3,"first":3}[k])
+	else:settings[k]=(settings[k]+1)%({"mode":6,"length":4,"density":3,"first":3}[k])
 
 func say(what,name=""):
 	event=what
@@ -275,6 +273,7 @@ func clock_thief(m,a,dt):
 
 func role(m,guard,delay):
 	var a=crowd[m.body]
+	a.drawn=false
 	m.guard=guard
 	m.out=false
 	m.cool=delay
@@ -400,8 +399,8 @@ func start():
 		for i in (1 if duel else 3):enter(-i-1,["Meryem","Younes","Driss"][i]+" · AI")
 	uid_order=members.keys()
 	var n=uid_order.size()
-	mode=(1 if n<4 else 2) if settings.mode==0 else settings.mode
-	var guards=mini(settings.guards,n-1)
+	mode=(CATCH if n<4 else RECRUIT) if settings.mode==0 else settings.mode
+	var guards=0 if mode==FFA else mini(settings.guards,n-1)
 	var offset=next_starter%n
 	if settings.first==1:offset=0
 	if settings.first==2:offset=1
@@ -414,7 +413,7 @@ func start():
 	sample_at=0.0
 	phase="play"
 	tick=0.0
-	length=LENS[settings.length]
+	length=LENS[settings.length] if mode in [PROP_HUNT,FFA] else Ruleset.CHASE_SECONDS
 	seconds=float(length+(12 if mode==PROP_HUNT else 4))
 	result=""
 	who=""
@@ -482,16 +481,29 @@ func finish(reason):
 			if m.body>=0 and not m.out:
 				nominate("time",m.body,m.name,0)
 				break
+	if mode==FFA:
+		phase="end"
+		result="score"
+		var best=-INF
+		for m in members.values():
+			if m.body>=0:best=maxf(best,m.score)
+		var winners=[]
+		for m in members.values():
+			m.won=m.body>=0 and m.score==best
+			if m.won:
+				winners.append(m.name)
+				m.points+=1
+		who=", ".join(winners)
+		return
 	tally()
 	phase="end"
 	result=reason
 	who=""
 	for m in members.values():
 		if m.body<0:continue
-		var win=m.guard==(reason in ["time","caught","thieves_gone"])
-		if reason=="left":win=active(true)==0 if not m.guard else thieves_left()==0
-		if mode==2 and m.guard and not m.original_guard and m.tags==0:win=false
-		if mode==2 and not m.guard and m.out:win=false
+		var win=m.guard==(reason in ["caught","thieves_gone"])
+		if not m.original_guard and mode!=PROP_HUNT:
+			win=win and (m.tags>0 if m.guard else not m.out)
 		m.won=win
 		if win:m.points+=1
 
@@ -558,6 +570,10 @@ func action(uid,key):
 	var m=members[uid]
 	if m.body<0 or m.out or m.slip>0 or over_why!="":return
 	var a=crowd[m.body]
+	if mode==FFA and key not in ["price","goal"]:
+		if key=="draw" and m.penalty<=0:
+			a.drawn=not a.drawn
+		return
 	if key in ["hello","price","goal"]:
 		if a.talk<=0:
 			a.talk=2.6
@@ -647,11 +663,12 @@ func before(index,back):
 func shoot(uid,index,look=null,tilt=0.0,back=0.0):
 	if phase!="play" or seconds>length or over_why!="" or not members.has(uid):return
 	var g=members[uid]
-	if g.body<0 or not g.guard or g.out or g.slip>0 or g.cool>0 or g.penalty>0:return
+	if g.body<0 or g.out or g.slip>0 or g.cool>0 or g.penalty>0:return
 	var a=crowd[g.body]
+	if not g.guard and (mode!=FFA or not a.drawn):return
 	var b=null
 	var spot=a.p
-	if index>=0 and index<crowd.size():
+	if index>=0 and index<crowd.size() and index!=g.body:
 		b=crowd[index]
 		spot=before(index,minf(back,REWIND))
 		if not sight(a.p,spot,clouds):spot=b.p
@@ -670,13 +687,23 @@ func shoot(uid,index,look=null,tilt=0.0,back=0.0):
 	shot_id+=1
 	shots.append({"id":shot_id,"by":g.body,"p":a.p,"yaw":aim,"far":far,"high":high,"hit":b!=null,"life":0.7})
 	if mode!=PROP_HUNT:panic(a.p,index if b!=null else -1)
+	if mode==FFA:
+		if b==null or not b.has("player"):
+			g.score-=MISS_COST
+			g.miss+=1
+			g.penalty=FUMBLE
+			g.move=Vector2.ZERO
+			if b!=null:
+				b.down=5.0
+				b.pose=8
+			return
 	if b==null:return
 	for id in members:
 		var m=members[id]
 		if m.body!=index:continue
 		if m.out or m.safe>0:return
 		g.tags+=1
-		g.score+=6
+		g.score+=KILL_POINTS if mode==FFA else 6
 		m.out=true
 		m.hold=0.0
 		m.auto=false
@@ -685,11 +712,13 @@ func shoot(uid,index,look=null,tilt=0.0,back=0.0):
 		b.pose=8
 		b.vel=Vector2.ZERO
 		b.speed=0.0
-		if mode<3:m.down=DOWN
-		if mode==1:g.cool=DOWN+1.0
+		if mode==FFA:
+			m.down=RESPAWN
+			b.drawn=false
+		elif mode==RECRUIT:m.down=DOWN
 		nominate("caught",index,m.name,70)
 		say("shot",m.name)
-		if mode!=1 and active(false)==0:over("caught")
+		if mode!=FFA and active(false)==0:over("caught")
 		return
 	# An innocent shopper: a heart is gone and the gun slips to the ground.
 	b.gesture=0.0
@@ -731,18 +760,6 @@ func panic(p,index):
 		destination(b)
 		b.rush=randf_range(0.8,2.4)
 		b.pace=randf_range(4.4,5.2)
-
-# Someone who was shot gets back up on the other side
-func rise(m):
-	if mode==1:
-		var g=members.get(m.killer)
-		if g==null or g.body<0 or not g.guard or g.out:
-			# Nobody left to swap with
-			role(m,false,5)
-			return
-		role(g,false,5)
-	role(m,true,3)
-	say("swap" if mode==1 else "recruit",m.name)
 
 func route(a,p):
 	a.goal=p
@@ -1139,12 +1156,50 @@ func thief_loot(m,a):
 		m.bad_sites[task]=tick+9.0
 		choose_loot(m,a,guard)
 
+# Walk with the crowd. React to visible guns and sprinting, occasionally
+# guessing at a nearby pedestrian. Give the target time to move behind cover.
+func ffa_bot(m,a,dt):
+	if m.penalty>0:
+		m.move=Vector2.ZERO
+		return
+	if m.target>=0:
+		var b=crowd[m.target]
+		m.move=Vector2.ZERO
+		if not gone(b) and a.p.distance_to(b.p)<SHOT and sight(a.p,b.p,clouds):
+			m.look=bearing(b.p-a.p)
+			if m.think>0:return
+			shoot(uid_for(m),m.target if randf()<0.85 else -1,m.look)
+		m.target=-1
+		m.think=1.6
+		return
+	if m.cool<=0:a.drawn=false
+	if m.think<=0 and m.cool<=0:
+		m.think=0.45
+		var best=0.0
+		for i in crowd.size():
+			var b=crowd[i]
+			if i==m.body or gone(b) or a.p.distance_to(b.p)>minf(17,SHOT):continue
+			var weight=3.0 if b.get("drawn",false) else (1.0 if b.speed>4 else (0.5 if randf()<0.014 else 0.0))
+			if weight>best and sight(a.p,b.p,clouds):
+				best=weight
+				m.target=i
+		if m.target>=0:
+			a.drawn=true
+			m.think=randf_range(0.8,1.5)
+			m.move=Vector2.ZERO
+			return
+	if a.path.is_empty():route(a,PATROL.pick_random())
+	m.move=steer(a,dt)
+
 func decide(m,dt):
 	var a=crowd[m.body]
 	m.think-=dt
 	m.use=false
 	m.run=false
 	m.last=tick
+	if mode==FFA:
+		ffa_bot(m,a,dt)
+		return
 	if m.guard and m.penalty>0:
 		m.move=Vector2.ZERO
 		return
@@ -1277,7 +1332,6 @@ func progress(m,dt):
 		m.pause_ai=randf_range(18.0,24.0)
 		m.destination=-1
 		a.path.clear()
-	if total>=quota:finish("stolen")
 
 func player(m,dt):
 	var a=crowd[m.body]
@@ -1301,7 +1355,7 @@ func player(m,dt):
 		m.move=Vector2.ZERO
 		m.use=false
 		m.cheer=false
-	if not m.guard:
+	if not m.guard and mode!=FFA:
 		if not m.overdue and seconds<=length:m.score+=dt
 		if mode==PROP_HUNT:
 			if seconds<=length:
@@ -1331,7 +1385,7 @@ func player(m,dt):
 	m.stamina=clampf(m.stamina+dt*(-drain if sprint else 15),0,100)
 	if m.stamina<=0:m.winded=true
 	var facing=a.yaw
-	travel(a,Vector2.ZERO if m.guard and m.penalty>0 else m.move,(GUARD_SPRINT_SPEED if m.guard else 5.2) if sprint else (3.65 if m.guard else 2.55),dt)
+	travel(a,Vector2.ZERO if (m.guard or mode==FFA) and m.penalty>0 else m.move,(GUARD_SPRINT_SPEED if m.guard else 5.2) if sprint else (3.65 if m.guard else 2.55),dt)
 	if sprint and a.speed>(3.65 if m.guard else 2.55) and seconds<=length:
 		m.sprinted+=dt
 		if m.sprinted>=1:nominate("run",m.body,m.name,10+mini(15,int(m.sprinted)))
@@ -1348,17 +1402,18 @@ func player(m,dt):
 			a.yaw=lerp_angle(a.yaw,m.look,minf(1,dt*9))
 		else:a.pose=2
 	if a.nod>0:a.pose=1
-	if m.guard:
+	if m.guard or a.drawn:
 		# Guards face where they aim, whichever way they step
 		a.yaw=lerp_angle(facing,m.look,1.0-exp(-dt*16))
 		if m.penalty>0:
 			a.pose=9
 			return
 		if m.ai and m.aiming:a.pose=Ruleset.GUARD_AIM_POSE
+	if mode==FFA:return
 	if m.use and a.speed<0.4:
 		a.yaw=lerp_angle(a.yaw,m.look,minf(1,dt*9))
 		a.pose=1 if near(a.p)>=0 else (6 if ROOMS[2].grow(4.0).has_point(a.p) else (4 if a.skin%2 else 5))
-	if not m.guard and mode!=PROP_HUNT:progress(m,dt)
+	if not m.guard and mode not in [PROP_HUNT,FFA]:progress(m,dt)
 	else:m.hold=0.0
 
 func in_call(p):
@@ -1380,7 +1435,7 @@ func step(dt):
 			finish(over_why)
 			return
 	elif seconds<=0:
-		finish("survived" if mode==PROP_HUNT else "time")
+		finish("survived")
 		return
 	if event_time>0:
 		event_time-=dt
@@ -1390,7 +1445,7 @@ func step(dt):
 		for i in range(list.size()-1,-1,-1):
 			list[i].life-=dt
 			if list[i].life<=0:list.remove_at(i)
-	if mode!=PROP_HUNT and seconds<=length and over_why=="":
+	if mode not in [PROP_HUNT,FFA] and seconds<=length and over_why=="":
 		campus.step(self,dt)
 	for a in crowd:
 		a.nod-=dt
@@ -1408,11 +1463,21 @@ func step(dt):
 	for m in members.values():
 		if m.body>=0 and m.down>0:
 			m.down-=dt
-			if m.down<=0 and over_why=="":rise(m)
+			if m.down<=0 and over_why=="":
+				if mode==FFA:
+					var a=crowd[m.body]
+					a.p=empty_spot()
+					a.jump=a.get("jump",0)+1
+					role(m,false,0)
+					m.killer=0
+					m.think=1.0
+				else:
+					role(m,true,3)
+					say("recruit",m.name)
 			continue
 		if m.body<0 or m.out:continue
 		if seconds>length:
-			if not m.guard and seconds<length+(9 if mode==PROP_HUNT else 2.6):player(m,dt)
+			if mode!=FFA and not m.guard and seconds<length+(9 if mode==PROP_HUNT else 2.6):player(m,dt)
 		else:player(m,dt)
 		if phase!="play":return
 	if seconds<=length and over_why=="":record_round(dt)
@@ -1425,6 +1490,8 @@ func rows():
 	for a in crowd:
 		list.append([roundi(a.p.x*100),roundi(a.p.y*100),roundi(a.yaw*100),roundi(a.speed*10),a.pose,a.skin,a.lean,snappedf(a.gesture,0.001),a.line if a.talk>0.36 else -1,a.site])
 		if mode==PROP_HUNT:list.back().append(a.get("form",-1))
+		elif mode==FFA:
+			list.back().append_array([-1,false,a.get("jump",0),a.get("drawn",false)])
 		elif a.get("mask",0)>0 or a.has("jump"):
 			list.back().append_array([-1,a.get("mask",0)>0,a.get("jump",0)])
 	return list
@@ -1437,7 +1504,7 @@ func snapshot(uid):
 	for other in members.values():
 		# No avatar numbers or personal statistics for other players mid-chase.
 		list.append([other.name,other.points,other.guard,other.out,other.body<0,other==members.get(1),int(other.score) if not live else 0,other.tags if not live else 0,other.runs if not live else 0,other.miss if not live else 0,other.get("original_guard",false) and other.body>=0])
-	var st={"phase":phase,"players":list,"round":round_id,"role":"watch","body":-1,"actors":[],"result":result,"who":who,"practice":practice,"settings":settings.duplicate(),"mode":mode,"event":event,"taken":taken.duplicate(),"drops":drops.duplicate(),"total":total,"quota":quota,"hearts":0}
+	var st={"phase":phase,"players":list,"round":round_id,"role":"watch","body":-1,"actors":[],"result":result,"who":who,"practice":practice,"settings":settings.duplicate(),"mode":mode,"event":event,"taken":taken.duplicate(),"drops":drops.duplicate(),"total":total,"hearts":0}
 	st.me=members.keys().find(uid)
 	st.played=m.body>=0
 	st.won=st.played and m.get("won",false)
@@ -1450,6 +1517,9 @@ func snapshot(uid):
 	st.actors=opening if playing and m.guard and seconds>length+0.4 else rows()
 	st.merge({"clock":maxi(0,ceili(minf(seconds,length))),"ready":maxi(0,ceili(seconds-length)),"remaining":active(false),"cheer":campus.current=="goal","campus":campus.current,"campus_left":campus.remaining,"mist":[],"cues":[],"cool":0,"hold":0,"penalty":0,"stamina":0,"score":0,"safe":0,"auto":false,"change":0,"smoke":0,"rescue":false,"calls":[],"wqef":false,"call_cd":0,"marks":[],"shots":[],"gun":0.0,"down":0,"fired":false,"by":"","tags":0,"winded":false,"guard_hearts":guard_hearts()})
 	for c in shots:st.shots.append([c.id,c.by,snappedf(c.p.x,0.01),snappedf(c.p.y,0.01),snappedf(c.yaw,0.001),snappedf(c.far,0.01),snappedf(c.high,0.01),int(c.hit)])
+	if mode==FFA and m.body>=0:
+		st.score=int(m.score)
+		st.tags=m.tags
 	if live and m.body>=0 and m.out:
 		st.down=ceili(m.down) if over_why=="" else 0
 		st.fired=m.guard
@@ -1489,8 +1559,9 @@ func snapshot(uid):
 						row[7]=0.0
 						row[9]=-1
 		st.role="seek" if m.guard else "hide"
+		if mode==FFA:st.role="seek" if crowd[m.body].drawn else "blend"
 		st.slip=ceili(m.slip)
-		if not m.guard and mode!=PROP_HUNT:
+		if not m.guard and mode not in [PROP_HUNT,FFA]:
 			var actor=crowd[m.body]
 			st.tricks=[ceili(m.decoy),-1 if m.swapped else (0 if actor.gesture>=0 and swap_candidate(actor)!=null else 1),ceili(m.surrender),ceili(m.banana),-ceili(actor.mask) if actor.mask>0 else ceili(m.uniform)]
 		st.cool=ceili(m.cool)
@@ -1500,7 +1571,7 @@ func snapshot(uid):
 		st.hold=roundi(100*m.hold)
 		st.stamina=roundi(m.stamina)
 		st.winded=m.winded
-		st.tags=m.tags if m.guard else 0
+		st.tags=m.tags if m.guard or mode==FFA else 0
 		st.score=int(m.score)
 		st.safe=ceili(m.safe)
 		st.auto=m.auto
@@ -1509,7 +1580,7 @@ func snapshot(uid):
 			st.taunt=ceili(m.taunt)
 			st.bonus=m.bonus
 		st.smoke=ceili(m.smoke)
-		if not m.guard:
+		if not m.guard and mode!=FFA:
 			st.alarm=maxi(0,ceili(m.alarm))
 			st.overdue=m.overdue
 			st.runs=m.runs

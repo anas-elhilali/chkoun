@@ -92,7 +92,8 @@ func _process(dt):
 		g.seconds=0.01
 		stage=5
 	elif stage==5 and guests.all(func(client):return client.state.phase=="end"):
-		if guests.any(func(client):return client.state.result!="time" or client.state.players[0][1]!=1):return finish(false)
+		if guests.any(func(client):return client.state.result!="survived" or client.state.players[0][1]!=0):return finish(false)
+		if c.state.won or not e.state.won:return finish(false)
 		g.start()
 		stage=6
 	elif stage==6 and guests.all(func(client):return client.state.phase=="play"):

@@ -40,7 +40,7 @@ func run():
 		g.control(2,Vector2.ZERO,false,true)
 		g.step(0.033)
 	g.shoot(1,g.crowd.find(npc))
-	g.finish("time")
+	g.finish("survived")
 	assert(g.highlight.reveal==m.body and g.awards.all(func(row):return row[1]>0))
 	print(g.awards," ",g.highlight.kind," ",g.highlight.reveal)
 	app._process(0.016)

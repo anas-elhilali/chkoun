@@ -106,7 +106,7 @@ func _process(dt):
 		stage=44
 		tc=t
 	elif stage==44 and t-tc>250:
-		g.finish("time")
+		g.finish("survived")
 		stage=5
 	elif stage==5 and app.ui.screen=="end":
 		g.start()

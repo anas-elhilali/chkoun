@@ -95,7 +95,7 @@ func go():
 	await snap("pause_menu")
 	hold=false
 	me.tags=1
-	g.finish("time")
+	g.finish("survived")
 	await wait(0.4)
 	heard(["round_win"],"winning")
 	for k in kept:app.audio.set_level(k,kept[k])

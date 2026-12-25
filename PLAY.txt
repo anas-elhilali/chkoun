@@ -1,6 +1,16 @@
 CHKOUN?   شكون؟       LA FAC           0.14 /  WINDOWS x64
 ============================================================
 
+FREE FOR ALL
+
+  Select Free for All in Play vs AI or the host lobby. No guards.
+  Press 1 to draw or hide your gun in third person.
+  Right click to aim, left click to fire.
+  Shoot a player blending into the crowd for +10. A miss or a real NPC
+  costs 5 points and stops you for 3 seconds. Respawn after 4 seconds.
+  Highest score when time runs out wins. Tied leaders share the win.
+  All players need this Free for All build.
+
 ROUND REPLAY  /  0.14 REPLAY EDITION
 
   Each round ends with a shared highlight. Press Esc or Skip for awards.
@@ -38,8 +48,8 @@ THIEF TRICKS
 
 PROP HUNT
 
-  Choose Play vs AI, then Hunt props or Hide as prop. Online, the host
-  cycles Mode to Prop Hunt. Everyone needs 0.14. Crowd sets the number
+  Choose Play vs AI, Prop Hunt, Guard or Prop, then Start game. The host
+  selects Prop Hunt in the lobby. Everyone needs 0.14. Crowd sets the number
   of decoys. Guards wait 12 seconds, including the opening instructions.
 
   Props move with WASD or ZQSD. Tap F to cycle 12 disguises. The chair,
@@ -68,9 +78,10 @@ PLAY VS AI
 
 FIRST TIME ON CAMPUS
 
-  Open Chkoun.exe and choose Play vs AI, then Play as thief. Approach a
+  Open Chkoun.exe and choose Play vs AI, Catch, Thief, then Start game. Approach a
   movable object, like a book or chair, and face it. When the gold
-  brackets appear, hold E for 1.5 seconds. Steal five items to win.
+  brackets appear, hold E for 1.5 seconds to reset your whistle timer.
+  Stay free until the 10-minute chase ends.
 
 GET A ROUND GOING
 
@@ -89,9 +100,9 @@ GET A ROUND GOING
    the next round. The host can return to the lobby through Esc. Closing
    the host closes the room. A warm-up with bots is available while alone.
 
-First game with four friends? Try Recruit, 1 starting guard, 105 seconds
-and 32 NPCs. With six to eight friends, try two guards.
-For a solo trial use Play vs AI. Hunt three thieves, or steal five items
+First game with four friends? Try Recruit, 1 starting guard and 32 NPCs.
+With six to eight friends, try two guards.
+For a solo trial use Play vs AI. Hunt three thieves, or survive 10 minutes
 while one AI guard patrols. Offline play requires no connection.
 
 B DARIJA
@@ -101,7 +112,7 @@ l s7abk. Ydekhlou l'partie, ylss9o lcode, w tsenna 7tta ybano kamlin.
 Ila knti 3essass, R bach tgoul Wqef! Chouf chkoun ba9i kayjri.
 Ila knti cheffar, dir b7al nass. T9der tsre9 ktoba, krassa w twabl.
 9rreb l7aja w dour liha. Mlli tban l3alama, b9a daket 3la E 1.5 tania.
-Ser9o 5 7wayj bach trb7o. Ila dazo 30 tania bla ma tser9, katsseffer.
+B9a mkhebbi 10 d9aye9 bach trbe7. Ila dazo 30 tania bla ma tser9, katsseffer.
 Bddel 7wayjek b F, w ila 9rreb lik l3essass dir lghbra b R.
 
 NEW IN 0.10
@@ -157,16 +168,17 @@ Everyone
 
 ROUND RULES
 
-Auto picks Switch for 2–3 people and Recruit for 4–8. The host can choose
+Auto picks Catch for 2–3 people and Recruit for 4–8. The host can choose
 a different mode. Click the lobby settings to cycle options. There will
 always be at least one thief. The menu does not pause the match.
 
-Thieves share one count and win at five stolen items or when the guards
-run out of hearts. Guards win if time runs out first. In Recruit and
-Jailbreak, guards can also win by shooting every thief.
+The chase lasts 10 minutes after the opening countdown. Guards win by
+catching every thief. If the clock hits zero, each thief still free
+earns a win. The scoreboard labels each thief Caught or Survived.
+Stealing resets your personal whistle timer and counts toward the
+Cheffar Pro award.
 
-Switch    Shoot a thief and you swap roles. Brief protection prevents
-          instant revenge. The theft count carries over when roles change.
+Catch     Caught thieves watch until the next round.
 
 Recruit   Thieves who get shot become guards after a moment, with three
           hearts of their own. Original guards and recruits who hit a

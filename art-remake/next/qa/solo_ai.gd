@@ -99,16 +99,17 @@ func _initialize():
 	game.decide(thief,0.03)
 	check(thief.use,"Thief waited despite the imminent whistle.")
 
-	var finishes=[]
+	var fifth_thefts=[]
 	for i in 6:
 		seed(610+i)
 		game=solo(true)
 		for frame in 3260:
 			game.step(1.0/30)
-			if game.phase=="end":break
-		check(game.phase=="end" and game.total>0,"Thief bots stalled during a full round.")
-		if game.result=="stolen":finishes.append(snappedf(game.tick,0.1))
-	check(finishes.size()>=4,"An idle guard faced too little pressure across six rounds.")
-	check(finishes.all(func(t):return t>=34),"Thief bots gave the guard too little time to react.")
-	print("Solo AI failures: ",failures,". Loot completed against an idle guard at ",finishes," seconds.")
+			if game.total>=5:
+				fifth_thefts.append(snappedf(game.tick,0.1))
+				break
+		check(game.phase=="play" and game.total>0,"Thief bots stalled or ended the chase early.")
+	check(fifth_thefts.size()>=4,"An idle guard faced too little pressure across six rounds.")
+	check(fifth_thefts.all(func(t):return t>=34),"Thief bots gave the guard too little time to react.")
+	print("Solo AI failures: ",failures,". Fifth theft against an idle guard at ",fifth_thefts," seconds.")
 	quit(0 if failures==0 else 1)

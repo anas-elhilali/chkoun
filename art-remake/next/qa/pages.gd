@@ -65,7 +65,7 @@ func render():
 	app.options(true)
 	await snap("pause_settings")
 	app.options(false)
-	g.finish("stolen")
+	g.finish("survived")
 	await snap("done")
 	app.lobby()
 	for name in ["Noura","Yassine","Mehdi","Hayat","Meryem","Saad","Ines"]:g.enter(g.members.size()+1,name)

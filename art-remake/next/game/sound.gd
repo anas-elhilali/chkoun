@@ -37,7 +37,7 @@ func _ready():
 		if not ResourceLoader.exists(path):continue
 		var p=AudioStreamPlayer.new()
 		p.stream=load(path)
-		p.stream.loop=true
+		p.stream.loop=row[0]!="music_round"
 		p.bus=row[1]
 		p.volume_linear=0.0
 		add_child(p)
@@ -114,15 +114,22 @@ func later(wait,kind,pan=0.0,volume=1.0):
 	get_tree().create_timer(wait).timeout.connect(func():play(kind,pan,volume))
 
 # Crowd sounds are louder near the central plaza.
-func mood(in_round,plaza,talking,dt):
+func mood(in_round,plaza,talking,dt,clock):
 	if closed:return
 	want("music_menu",0.0 if in_round else 1.0)
-	want("music_round",(0.45 if talking else 1.0) if in_round else 0.0)
+	var finale=in_round and clock>0 and clock<=30
+	# Start once, even if the last clock update lingers. Join late in sync.
+	if beds.has("music_round"):
+		var cue=beds.music_round
+		if finale and cue.want==0.0:cue.node.play(30.0-clock)
+		want("music_round",(0.45 if talking else 1.0) if finale else 0.0)
 	want("ambience_market",0.55+0.45*plaza if in_round else 0.45)
 	for b in beds.values():
-		b.now=move_toward(b.now,b.want,dt*0.7)
+		var music=b.node.bus=="Music"
+		var rate=8.0 if music and b.want==0.0 else 0.7
+		b.now=move_toward(b.now,b.want,dt*rate)
 		b.node.volume_linear=b.now*b.now
-		if b.now>0 and not b.node.playing:b.node.play()
+		if b.now>0 and not b.node.playing and b.node.stream.loop:b.node.play()
 		elif b.now<=0 and b.node.playing:b.node.stop()
 
 func want(key,v):

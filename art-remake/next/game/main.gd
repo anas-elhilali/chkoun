@@ -226,14 +226,14 @@ func practice_reset():
 	home()
 	practice()
 
-func train(guard,props=false):
+func train(guard,props=false,ffa=false):
 	save_settings()
 	net=Network.new()
 	ui.is_host=true
 	net.host(nick(),false)
-	net.game.duel=not guard
+	net.game.duel=not guard and not ffa
 	net.game.settings.first=1 if guard else 2
-	net.game.settings.mode=Rules.PROP_HUNT if props else 2
+	net.game.settings.mode=Rules.FFA if ffa else (Rules.PROP_HUNT if props else Rules.CATCH)
 	start()
 
 func join_page():ui.show_page("join")
@@ -330,7 +330,7 @@ func _input(ev):
 	if ui.screen!="game" or not net:return
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		match ev.physical_keycode:
-			KEY_1:net.action("hello")
+			KEY_1:net.action("draw" if ui.st.mode==Rules.FFA else "hello")
 			KEY_2:net.action("price")
 			KEY_3:net.action("goal")
 	if ev is InputEventKey and ev.pressed and not ev.echo and ui.st.role=="seek":
@@ -361,10 +361,11 @@ func _input(ev):
 		if ui.st.role=="watch":switch_target(ui.st)
 		elif ui.st.role=="seek" and ui.st.ready==0 and ui.st.get("slip",0)==0 and ui.st.penalty==0 and ui.st.cool==0 and shot_wait<=0:
 			shot_wait=0.95
-			art.own_shot(ui.mouse_target)
+			if art.first_person:art.own_shot(ui.mouse_target)
 			sfx("shot",0,1.0)
 			# The target was picked through the camera, so a shot at it goes where the camera looks
-			net.shoot(ui.mouse_target,wrapf((free_yaw if freelook and ui.mouse_target<0 else yaw)+PI,-PI,PI),pitch)
+			var shot_pitch=pitch if art.first_person else asin(clampf(art.cam.global_basis.z.y,-1,1))
+			net.shoot(ui.mouse_target,wrapf((free_yaw if freelook and ui.mouse_target<0 else yaw)+PI,-PI,PI),shot_pitch)
 
 func held(a,b):
 	return float(Input.is_physical_key_pressed(a) or Input.is_key_pressed(b))
@@ -447,8 +448,10 @@ func play(st,dt):
 	if st.role=="watch" and st.actors[follow][4]==3:switch_target(st)
 	if st.body>=0:follow=int(st.body)
 	shot_wait-=dt
-	if art.first_person!=(st.role=="seek"):
-		art.first_person=st.role=="seek"
+	# Free for All uses the same shoulder camera with or without a pistol.
+	var guard_view=st.role=="seek" and st.mode!=Rules.FFA
+	if art.first_person!=guard_view:
+		art.first_person=guard_view
 		pitch=0.045
 	var pos=st.actors[follow]
 	var dir=Vector2.ZERO
@@ -498,7 +501,7 @@ func play(st,dt):
 	if st.smoke>0 and prev_smoke==0 and st.role=="hide":sfx("spice_puff")
 	prev_smoke=st.smoke
 	prev_change=st.change
-	for shot in art.show_shots(st.shots,follow,st.role=="seek"):
+	for shot in art.show_shots(st.shots,follow,art.first_person):
 		if shot[7]==1:
 			# The person hit: a thud where they land, and the street reacts
 			var at=Vector2(shot[2],shot[3])+Vector2(sin(shot[4]),cos(shot[4]))*shot[5]-my_pos
@@ -513,6 +516,9 @@ func play(st,dt):
 		ui.hurt=1.0
 		audio.later(0.12,"heart_lost")
 		audio.later(0.38,"gun_drop",0.1,0.9)
+	if st.mode==Rules.FFA and st.gun>0 and prev_gun<=0:
+		ui.hurt=1.0
+		sfx("gun_drop")
 	if st.fired and last_role=="seek":ui.hurt=1.0
 	if prev_gun>0.65 and st.gun<=0.65 and st.role=="seek" and not st.fired:sfx("gun_pickup")
 	prev_gun=st.gun
@@ -555,8 +561,9 @@ func feedback(st):
 		ui.hit=1.0
 		sfx("got")
 		var victim=str(st.who) if st.event=="shot" else str(st.get("got",""))
-		ui.say(ui.t("You got %s!","Jbti %s!")%victim if victim!="" else ui.t("You got a thief!","Chediti chffar!"),ui.Mint)
-	if st.role!=last_role:
+		if st.mode==Rules.FFA:ui.say("+10   "+victim,ui.Mint)
+		else:ui.say(ui.t("You got %s!","Jbti %s!")%victim if victim!="" else ui.t("You got a thief!","Chediti chffar!"),ui.Mint)
+	if st.role!=last_role and st.mode!=Rules.FFA:
 		if not shot_me:
 			if st.role=="seek":sfx("guard_sting")
 			elif st.fired:sfx("heart_lost")
@@ -565,16 +572,16 @@ func feedback(st):
 	if total>prev_total:
 		var mine=st.role=="hide" and last_role=="hide" and runs>prev_runs
 		sfx("theft",0.0,1.0 if mine else 0.65)
-		var line=ui.t("You stole an item! %d/%d","Sre9ti wa7da! %d/%d") if mine else ui.t("Items stolen %d/%d","Tser9o %d/%d")
-		ui.news(line%[total,int(st.quota)],ui.Mint if mine else ui.Cream)
+		var line=ui.t("You stole an item!","Sre9ti wa7da!") if mine else ui.t("%d items stolen","Tser9o %d 7wayj")%total
+		ui.news(line,ui.Mint if mine else ui.Cream)
 	# Skip the public line when the lines above already told me the same thing
 	var news=st.event+"/"+str(st.who)
 	if st.event!="" and news!=prev_news:
 		var me=int(st.get("me",-1))
 		var about_me=me>=0 and me<st.players.size() and str(st.who)==str(st.players[me][0])
-		var told={"shot":hit or shot_me,"miss":about_me,"fired":about_me,"recruit":about_me,"swap":about_me,"rescue":about_me and st.role!=last_role}.get(st.event,false)
+		var told={"shot":hit or shot_me,"miss":about_me,"fired":about_me,"recruit":about_me,"rescue":about_me and st.role!=last_role}.get(st.event,false)
 		if not told:
-			if st.event in ["recruit","swap","rescue","fired"]:sfx("rescue" if st.event=="rescue" else "guard_sting",0,0.45)
+			if st.event in ["recruit","rescue","fired"]:sfx("rescue" if st.event=="rescue" else "guard_sting",0,0.45)
 			ui.news(ui.event_text(st.event,str(st.who)),ui.Cream)
 	prev_news=news if st.event!="" else ""
 	for warning in [[30,"warn",ui.t("30 seconds left!","B9aw 30 tania!")],[10,"urgent",ui.t("10 seconds!","B9aw 10 tawani!")]]:
@@ -693,6 +700,7 @@ func _process(delta):
 	if ui.screen not in ["game","pause","replay"]:art.menu_view(dt)
 	var round_on=ui.screen in ["game","pause"] and art.actors.size()>0
 	var plaza=clampf(1.0-art.actors[follow].root.position.length()/38.0,0,1) if round_on and follow<art.actors.size() else 0.5
-	audio.mood(round_on,plaza,voice.heard>0,dt)
+	var clock=ui.st.get("clock",0) if round_on and ui.st.get("ready",0)==0 else 0
+	audio.mood(round_on,plaza,voice.heard>0,dt,clock)
 	watch_speed(delta)
 	ui.queue_redraw()
